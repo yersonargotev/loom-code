@@ -1,0 +1,16 @@
+[package]
+name = "pi_rpc"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+serde_json.workspace = true
+anyhow.workspace = true
+async-channel = "2"
+
+[[bin]]
+name = "fake-pi"
+path = "src/bin/fake_pi.rs"
+
+[dev-dependencies]
+flow = { path = "../flow" }
