@@ -1,0 +1,307 @@
+.panel,
+.tabs,
+.reader {
+	display: flex;
+	flex-direction: column;
+	min-inline-size: 0;
+	min-block-size: 0;
+}
+
+.tabs,
+.reader {
+	flex: 1 1 0;
+}
+
+.tabs[hidden] {
+	display: none;
+}
+
+.bar {
+	flex: none;
+	display: flex;
+	align-items: center;
+	gap: var(--semantic-dimension-space-gap-small);
+	min-block-size: 2.75rem;
+	padding-inline: var(--semantic-dimension-space-padding-medium);
+	border-block-end: var(--semantic-dimension-border-width-default) solid var(--semantic-color-border-secondary);
+}
+
+.tools {
+	display: flex;
+	gap: var(--semantic-dimension-space-gap-x-small);
+	margin-inline-start: auto;
+}
+
+.path {
+	overflow: hidden;
+	color: var(--semantic-color-text-secondary);
+	font: var(--semantic-typography-ui-secondary);
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.body {
+	flex: 1 1 0;
+	min-block-size: 0;
+	overflow-y: auto;
+	padding: var(--semantic-dimension-space-padding-large);
+}
+
+.stack,
+.head,
+.actions,
+.form {
+	display: flex;
+	flex-direction: column;
+	gap: var(--semantic-dimension-space-gap-medium);
+}
+
+.head {
+	gap: var(--semantic-dimension-space-gap-small);
+}
+
+.actions {
+	margin-block: var(--semantic-dimension-space-gap-medium);
+}
+
+.row {
+	display: flex;
+	align-items: center;
+	gap: var(--semantic-dimension-space-gap-small);
+}
+
+.buttons {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--semantic-dimension-space-gap-small);
+}
+
+.kind {
+	color: var(--semantic-color-text-secondary);
+	font: var(--semantic-typography-ui-label);
+}
+
+.title {
+	margin: 0;
+	color: var(--semantic-color-text-primary);
+	font: var(--semantic-typography-heading-app-5);
+	overflow-wrap: anywhere;
+}
+
+.title a {
+	color: var(--semantic-color-text-secondary);
+	font: var(--semantic-typography-ui-secondary);
+	white-space: nowrap;
+}
+
+.small {
+	margin-inline-start: 0.25em;
+	font-size: 0.875em;
+	vertical-align: middle;
+}
+
+.plain,
+.open,
+.doc,
+.card,
+.change {
+	padding: 0;
+	border: none;
+	background: none;
+	color: inherit;
+	font: inherit;
+	text-align: start;
+	cursor: pointer;
+}
+
+.plain:hover,
+.open:hover .name {
+	text-decoration: underline;
+}
+
+.change {
+	display: inline-flex;
+	align-items: center;
+	margin-inline-start: auto;
+	color: var(--semantic-color-text-link);
+	font: var(--semantic-typography-ui-secondary);
+}
+
+.menu {
+	max-inline-size: 22rem;
+	max-block-size: 60dvh;
+	overflow-y: auto;
+}
+
+.group {
+	display: flex;
+	align-items: center;
+	gap: var(--semantic-dimension-space-gap-small);
+	margin: 0;
+	padding-block: var(--semantic-dimension-space-gap-small);
+	color: var(--semantic-color-text-secondary);
+	font: var(--semantic-typography-ui-label);
+}
+
+summary.group {
+	cursor: pointer;
+	list-style: none;
+}
+
+summary.group::-webkit-details-marker {
+	display: none;
+}
+
+.doc > svg {
+	flex: none;
+	color: var(--semantic-color-icon-secondary);
+}
+
+.section > summary > svg {
+	margin-inline-start: auto;
+	transition: rotate 0.15s;
+}
+
+.section:not([open]) > summary > svg {
+	rotate: -90deg;
+}
+
+.count {
+	padding-inline: 0.375rem;
+	border-radius: var(--semantic-dimension-radius-full);
+	background: var(--semantic-color-background-fill-secondary);
+	color: var(--semantic-color-text-on-secondary-fill);
+	font: var(--semantic-typography-ui-tertiary);
+}
+
+.list {
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.ticket,
+.doc {
+	display: flex;
+	align-items: center;
+	gap: var(--semantic-dimension-space-gap-small);
+	margin-inline: calc(-1 * var(--semantic-dimension-space-padding-small));
+	padding: var(--semantic-dimension-space-padding-small);
+	border-radius: var(--semantic-dimension-radius-medium);
+	color: var(--semantic-color-text-primary);
+	font: var(--semantic-typography-ui-primary);
+}
+
+.doc {
+	box-sizing: border-box;
+	inline-size: calc(100% + 2 * var(--semantic-dimension-space-padding-small));
+}
+
+.doc > span {
+	flex: 1 1 0;
+	min-inline-size: 0;
+	overflow-wrap: anywhere;
+}
+
+.ticket:hover,
+.doc:hover {
+	background: var(--semantic-color-background-fill-ghost-hover);
+}
+
+.ticket[data-current] {
+	background: var(--semantic-color-background-fill-secondary);
+	box-shadow: inset var(--semantic-dimension-border-width-focus-ring) 0 0 var(--semantic-color-border-information);
+}
+
+.ticket[data-status="done"] .name,
+.ticket[data-status="blocked"] .name {
+	color: var(--semantic-color-text-secondary);
+}
+
+.open {
+	flex: 1 1 0;
+	display: flex;
+	gap: var(--semantic-dimension-space-gap-small);
+	min-inline-size: 0;
+}
+
+.words {
+	flex: 1 1 0;
+	display: flex;
+	flex-direction: column;
+	min-inline-size: 0;
+	overflow-wrap: anywhere;
+}
+
+.detail {
+	color: var(--semantic-color-text-secondary);
+	font: var(--semantic-typography-ui-secondary);
+}
+
+.card {
+	box-sizing: border-box;
+	display: flex;
+	align-items: center;
+	inline-size: 100%;
+	margin-block-end: var(--semantic-dimension-space-gap-small);
+	padding: var(--semantic-dimension-space-padding-medium);
+	border: var(--semantic-dimension-border-width-default) solid var(--semantic-color-border-secondary);
+	border-radius: var(--semantic-dimension-radius-medium);
+	color: var(--semantic-color-text-primary);
+	font: var(--semantic-typography-ui-primary);
+}
+
+.card:hover {
+	border-color: var(--semantic-color-border-primary);
+	background: var(--semantic-color-background-fill-ghost-hover);
+}
+
+.trouble {
+	display: block;
+	padding: var(--semantic-dimension-space-padding-medium);
+	border-radius: var(--semantic-dimension-radius-medium);
+	background: var(--semantic-color-background-fill-secondary-warning);
+	color: var(--semantic-color-text-on-secondary-fill-warning);
+	font: var(--semantic-typography-ui-secondary);
+}
+
+/* Someone else's Markdown at the panel's size: its own headings are a page's. */
+.prose {
+	overflow-wrap: anywhere;
+	color: var(--semantic-color-text-primary);
+	font: var(--semantic-typography-ui-primary);
+}
+
+.prose :is(p, li, td, th) {
+	font: var(--semantic-typography-ui-primary);
+}
+
+.prose :is(h1, h2, h3, h4, h5, h6) {
+	margin-block: var(--semantic-dimension-space-gap-large) var(--semantic-dimension-space-gap-small);
+	font: var(--semantic-typography-heading-app-6);
+}
+
+.prose :is(h1, h2) {
+	font: var(--semantic-typography-heading-app-5);
+}
+
+.prose :is(p, ul, ol) {
+	margin-block: 0 var(--semantic-dimension-space-gap-medium);
+}
+
+.plain:focus-visible,
+.open:focus-visible,
+.doc:focus-visible,
+.card:focus-visible,
+.change:focus-visible,
+summary.group:focus-visible {
+	outline: var(--semantic-dimension-border-width-focus-ring) solid var(--semantic-color-focus-ring);
+	border-radius: var(--semantic-dimension-radius-small);
+}
+
+/* Folding the panel is for where it stands beside the chat; under a switch there is nothing to make room for. */
+@container (width < 62rem) {
+	.fold {
+		display: none;
+	}
+}

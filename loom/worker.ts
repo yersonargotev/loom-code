@@ -18,7 +18,7 @@ export default defineFacet((_host, self) => {
 					"Reports that the phase under way of a Loom flow ended (`flow` and `phase` are in the message that began " +
 					"it). `summary`: one line on what came out, in the person's language. `next`: the skill you recommend; " +
 					"`alternatives`: others that fit; `argument`: what the next one works on (a ticket, a spec). `spec`: the " +
-					"published spec (`#1`, its address, or its `.scratch` path), after to-spec and to-tickets. `agreed`: the " +
+					"published spec or map (`#1`, its address, or its `.scratch` path), after to-spec, to-tickets and wayfinder. `agreed`: the " +
 					"person already said yes to `next`. Then end your turn.",
 				parameters: obj({ flow: FlowId, ...ReportFields }),
 				structuredOutputSchema: obj({}),

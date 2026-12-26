@@ -31,8 +31,8 @@ import { agreedNext, begin, finish, needsFreshSession, newRoad, type PhaseId, Ro
 import { messages } from "./messages.ts";
 import { loomPlugin } from "./plugin.ts";
 import { phasePrompt } from "./prompt.ts";
-import { NO_WORK, type SpecRef, specRef, ticketState, Work } from "./tickets.ts";
-import { readSpec, TrackerProblem } from "./tracker.ts";
+import { NO_WORK, type Problem, skillFor, specRef, ticketState, Work } from "./tickets.ts";
+import { Tracker, TrackerProblem } from "./tracker.ts";
 
 const RoadOf = loomPlugin.thingValue(FlowKind, "road", { version: 1, schema: Road, empty: newRoad("") });
 const SessionOf = loomPlugin.thingValue(FlowKind, "session-of", {
@@ -76,11 +76,12 @@ export default defineFacet((host) => {
 			): Promise<null> => {
 				const before = await change(road, (now) => begin(now, phase), ctx);
 				const about = argument ?? (phase === "start" ? before.idea : (before.offer?.argument ?? ""));
-				const { place } = work.value.value;
+				const { place, spec } = work.value.value;
 				try {
 					// As the server, which alone makes sessions and places inputs for others.
 					await runtime.value.host.root(async (root) => {
-						let target: SessionId | null = needsFreshSession(phase) ? null : session.value.value;
+						let target: SessionId | null =
+							needsFreshSession(phase) || ticket !== undefined ? null : session.value.value;
 						if (target === null) {
 							if (maker === null) throw invalid("args", "loom: this phase needs a person to begin it");
 							const name = ticket === undefined ? before.idea : about.split("\n", 1)[0]!;
@@ -96,7 +97,12 @@ export default defineFacet((host) => {
 						const control = await root.get(SessionControl, { session: target });
 						await control.send(
 							{
-								text: phasePrompt({ flow: thing, phase, argument: about }),
+								text: phasePrompt({
+									flow: thing,
+									phase,
+									argument: about,
+									spec: ticket === undefined ? null : spec,
+								}),
 								author,
 								entry: { kind: PhaseBegun.kind, data: { phase, argument: about } },
 								requestId: requestId(thing, before.begun.length),
@@ -120,48 +126,77 @@ export default defineFacet((host) => {
 				return null;
 			};
 
-			/** Reads the flow's spec again, for the caller, and keeps it; a failure keeps the last read beside its reason. */
+			/** The project's folder as the caller of `ctx` reaches it; refused with why. */
+			const tracker = async (place: Location, ctx: Ctx<PiRoamPrincipal>): Promise<Tracker> => {
+				const at = { workspace, machine: place.machine };
+				// Reading GitHub runs a program, so the caller needs the machine itself, not only its files.
+				const reach = await placeReachNow(things, at, callerOfPrincipal(ctx.principal as PiRoamPrincipal), ctx);
+				if (reach.kind !== "use") throw new TrackerProblem("noAccess");
+				const machine = await reachMachine(things, connections.value, workspace, place.machine, ctx);
+				if (machine === undefined) throw new TrackerProblem("noAccess");
+				return new Tracker(machine, place.folder, ctx);
+			};
+
+			/** Reads the project and the flow's spec again, for the caller; a failure keeps the last read, and says why. */
 			const refresh = async (ctx: Ctx<PiRoamPrincipal>): Promise<null> => {
-				const { spec, place } = work.value.value;
+				const { spec } = work.value.value;
+				const place = work.value.value.place ?? (await here(ctx));
+				if (place === null) return null;
 				const ref = spec === null ? null : specRef(spec);
-				if (ref === null || place === null) return null;
-				const found = await read(ref, place, ctx);
+				const found = await (async (): Promise<Partial<Work>> => {
+					try {
+						const project = await tracker(place, ctx);
+						const [survey, read] = await Promise.all([
+							project.survey(),
+							// The spec may fail alone: GitHub out of reach leaves the project's notes.
+							ref === null ? null : project.read(ref).catch((error) => problemOf(error, ctx)),
+						]);
+						if (typeof read === "string") return { survey, problem: read };
+						return { survey, problem: null, ...(read === null ? {} : { read }) };
+					} catch (error) {
+						return { problem: problemOf(error, ctx) };
+					}
+				})();
 				await changeWork(
 					work,
 					// Another spec was named meanwhile: that one's read counts.
-					(now) => (now.spec === spec ? { ...now, ...found } : now),
+					(now) => (now.spec === spec ? { ...now, place, ...found } : now),
 					ctx,
 				);
 				return null;
 			};
 
-			/** What a read of `ref` changes: the tickets, or why there are none. */
-			const read = async (
-				ref: SpecRef,
-				place: Location,
-				ctx: Ctx<PiRoamPrincipal>,
-			): Promise<Partial<Pick<Work, "read" | "problem">>> => {
+			/** Where the flow's session works; none before it has one. */
+			const here = async (ctx: Ctx<PiRoamPrincipal>): Promise<Location | null> => {
+				const at = session.value.value;
+				return at === null ? null : runtime.value.host.root((root) => locationOf(at, root), ctx);
+			};
+
+			/** Runs `fn` on the project for the caller; what goes wrong is told in the person's words. */
+			const onProject = async <T>(fn: (project: Tracker) => Promise<T>, ctx: Ctx<PiRoamPrincipal>): Promise<T> => {
+				const place = work.value.value.place ?? (await here(ctx));
 				try {
-					const at = { workspace, machine: place.machine };
-					// Reading GitHub runs a program, so the caller needs the machine itself, not only its files.
-					const reach = await placeReachNow(things, at, callerOfPrincipal(ctx.principal as PiRoamPrincipal), ctx);
-					if (reach.kind !== "use") return { problem: "noAccess" };
-					const machine = await reachMachine(things, connections.value, workspace, place.machine, ctx);
-					if (machine === undefined) return { problem: "noAccess" };
-					return { read: await readSpec(machine, place.folder, ref, ctx), problem: null };
+					if (place === null) throw new TrackerProblem("notFound");
+					return await fn(await tracker(place, ctx));
 				} catch (error) {
-					ctx.abortSignal?.throwIfAborted();
-					if (!(error instanceof TrackerProblem)) console.error("loom: reading the tickets failed", error);
-					return { problem: error instanceof TrackerProblem ? error.problem : "failed" };
+					const problem = problemOf(error, ctx);
+					throw invalid("args", `loom: ${problem}`, { message: messages.message(problem) });
 				}
 			};
 
 			/** Follows `spec` from now on, from the folder the flow's session works in. */
 			const follow = async (spec: string, ctx: Ctx<PiRoamPrincipal>): Promise<void> => {
-				const at = session.value.value;
-				if (at === null) return;
-				const place = await runtime.value.host.root((root) => locationOf(at, root), ctx);
-				await changeWork(work, (now) => (now.spec === spec ? { ...now, place } : { ...NO_WORK, spec, place }), ctx);
+				const place = await here(ctx);
+				if (place === null) return;
+				await changeWork(
+					work,
+					({ survey, ...now }) => ({
+						...(now.spec === spec ? now : { ...NO_WORK, spec }),
+						place,
+						...(survey === undefined ? {} : { survey }),
+					}),
+					ctx,
+				);
 			};
 
 			return {
@@ -170,15 +205,35 @@ export default defineFacet((host) => {
 				work: () => work.value,
 				begin: async ({ phase, argument }, ctx) => run({ phase, argument, ...asPerson(ctx) }, ctx),
 				build: async ({ ticket }, ctx) => {
-					const { read: spec, runs } = work.value.value;
-					const found = spec?.tickets.find(({ id }) => id === ticket);
-					if (spec === null || found === undefined || ticketState(found, runs) !== "ready") {
+					const now = work.value.value;
+					const found = now.read?.tickets.find(({ id }) => id === ticket);
+					const phase = found === undefined ? null : skillFor(found, now);
+					if (found === undefined || phase === null) {
 						throw invalid("args", `loom: ticket ${ticket} is not ready`, {
 							message: messages.message("notReady"),
 						});
 					}
 					const argument = `${found.id} ${found.title}\n${found.where}`;
-					return run({ phase: "implement", argument, ticket, ...asPerson(ctx) }, ctx);
+					return run({ phase, argument, ticket, ...asPerson(ctx) }, ctx);
+				},
+				close: async ({ ticket }, ctx) => {
+					const { read, runs } = work.value.value;
+					const found = read?.tickets.find(({ id }) => id === ticket);
+					if (found === undefined || ticketState(found, runs) === "done") {
+						throw invalid("args", `loom: no open ticket ${ticket}`, { message: messages.message("notReady") });
+					}
+					await onProject((project) => project.close(found.where), ctx);
+					return refresh(ctx);
+				},
+				text: async ({ where }, ctx) => {
+					// Only what the panel lists, never any path a caller names.
+					const { read, survey } = work.value.value;
+					const listed =
+						(where !== "" && read?.where === where) ||
+						read?.tickets.some((ticket) => ticket.where === where) === true ||
+						survey?.docs.some((doc) => doc.path === where) === true;
+					if (!listed) throw invalid("args", "loom: not in this flow", { message: messages.message("notFound") });
+					return { text: await onProject((project) => project.text(where), ctx) };
 				},
 				follow: async ({ spec }, ctx) => {
 					if (specRef(spec) === null) {
@@ -190,21 +245,30 @@ export default defineFacet((host) => {
 				refresh: async (ctx) => refresh(ctx),
 				finish: async (report, ctx) => {
 					await change(road, (now) => finish(now, report), ctx);
-					if (report.phase === "implement") {
+					const known = work.value.value.survey?.works.map(({ spec }) => spec) ?? [];
+					if (work.value.value.runs.some(({ built }) => !built)) {
 						await changeWork(
 							work,
 							(now) => ({ ...now, runs: now.runs.map((one) => ({ ...one, built: true })) }),
 							ctx,
 						);
 					}
-					const spec = report.spec ?? (SPEC_PHASES.has(report.phase) ? report.argument : undefined);
+					const spec = report.spec ?? (PUBLISHES.has(report.phase) ? report.argument : undefined);
 					if (spec !== undefined && specRef(spec) !== null) await follow(spec, ctx);
 					const next = agreedNext(report);
 					if (next !== null) {
 						const author = { kind: "plugin", plugin: loomPlugin.name, name: "Loom" } as const;
 						await run({ phase: next, argument: report.argument, author, maker: null }, ctx);
 					}
-					return refresh(ctx);
+					await refresh(ctx);
+					// The agent published a spec and did not say which: the one that was not there before.
+					const { spec: followed, survey } = work.value.value;
+					const added = survey?.works.filter((one) => !known.includes(one.spec)) ?? [];
+					if (followed === null && added.length === 1 && PUBLISHES.has(report.phase)) {
+						await follow(added[0]!.spec, ctx);
+						await refresh(ctx);
+					}
+					return null;
 				},
 			};
 		},
@@ -215,8 +279,16 @@ export default defineFacet((host) => {
 	});
 });
 
-/** The phases that end with a published spec, which they may name as what the next one works on. */
-const SPEC_PHASES: ReadonlySet<PhaseId> = new Set(["to-spec", "to-tickets"]);
+/** The phases that end with a published spec or map, which they may name as what the next one works on. */
+const PUBLISHES: ReadonlySet<PhaseId> = new Set(["to-spec", "to-tickets", "wayfinder"]);
+
+/** What to tell the person about `error`; what Loom did not foresee goes to the server's log. */
+function problemOf(error: unknown, ctx: Ctx): Problem {
+	ctx.abortSignal?.throwIfAborted();
+	if (error instanceof TrackerProblem) return error.problem;
+	console.error("loom: reading the project failed", error);
+	return "failed";
+}
 
 /** The person calling, as who begins a phase; refused to anyone else. */
 function asPerson({ principal }: Ctx<PiRoamPrincipal>): Pick<Begin, "author" | "maker"> {
