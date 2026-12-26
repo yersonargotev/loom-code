@@ -21,6 +21,8 @@ export const START_SUMMARY = "El repo está listo y empezamos por la entrevista.
 export const STAFF = "Solo empleados (recomendada)";
 export const INTERVIEW_SUMMARY = "Solo empleados; pedidos con tres estados.";
 
+export const SPEC_SUMMARY = "Spec publicada.";
+
 /** A script asking `question` with `choices`, as the prompt tells the agent to. */
 const asks = (question: string, choices: readonly string[]) =>
 	callAnswer("codemode", {
@@ -44,10 +46,18 @@ const SCRIPT = [
 	"Primera pregunta de la entrevista: tú eliges.",
 	ends({ phase: "grill-with-docs", summary: INTERVIEW_SUMMARY, next: "to-spec", agreed: true }),
 	"Paso a la spec, como acordamos.",
+	ends({ phase: "to-spec", summary: SPEC_SUMMARY, spec: "#1", next: "to-tickets", agreed: true }),
+	"Paso a los tickets.",
+	ends({ phase: "to-tickets", summary: "Tres tickets.", spec: "#1", next: "implement" }),
+	"Los tickets están publicados.",
 ];
 
-/** Makes the project "Lavandería" for `owner`, its sessions on the scripted model. */
-export async function laundry(t: TestServer, owner: PagePerson, context: Context): Promise<WorkspaceId> {
+/** Makes the project "Lavandería" for `owner` in a new folder, its sessions on the scripted model. */
+export async function laundry(
+	t: TestServer,
+	owner: PagePerson,
+	context: Context,
+): Promise<{ readonly project: WorkspaceId; readonly folder: string }> {
 	const folder = ids.folder(await mkdtemp(join(tmpdir(), "loom-")));
 	const pi = await t.host.root(async (ctx) => (await ctx.get(Things, {})).pi({}, ctx), context);
 	const provider = await testModelProvider(t, { workspace: pi, by: owner, script: SCRIPT }, context);
@@ -63,6 +73,6 @@ export async function laundry(t: TestServer, owner: PagePerson, context: Context
 			},
 			ctx,
 		);
-		return workspace;
+		return { project: workspace, folder };
 	}, context);
 }

@@ -32,6 +32,8 @@ export const ReportFields = {
 	alternatives: opt(arr(PhaseId, { max: 4 })),
 	/** What the next skill works on: a ticket, a spec, a map. */
 	argument: opt(str({ max: 1_000 })),
+	/** The spec this flow follows, once it is published: `#1`, its address, or its path in `.scratch`. */
+	spec: opt(str({ max: 1_000 })),
 	/** The person already said yes to `next` in the chat. */
 	agreed: opt(bool()),
 };

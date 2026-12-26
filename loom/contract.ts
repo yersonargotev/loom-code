@@ -18,6 +18,7 @@ import {
 import { PhaseId, Report, Road } from "./flow.ts";
 import { messages } from "./messages.ts";
 import { loomPlugin } from "./plugin.ts";
+import { Work } from "./tickets.ts";
 
 /** The Loom app: the projects, a project's flows, a flow. */
 export const LoomApp = loomPlugin.app("app");
@@ -25,21 +26,32 @@ export const LoomApp = loomPlugin.app("app");
 /** A flow's one view: the road beside its session. */
 export const FlowView = loomPlugin.view("flow");
 
-/** A flow: its road, the session of its latest phase, and the changes to both. */
+/** A flow: its road, the session of its latest phase, its spec with the tickets, and the changes to them. */
 export const FlowKind = loomPlugin.thing("flow", {
 	version: 1,
 	make: { atLeast: editor, for: "people" },
-	state: { road: Road, session: union([SessionId, nul()]) },
+	state: { road: Road, session: union([SessionId, nul()]), work: Work },
 	methods: {
 		/** Starts a phase: tells the flow's session (made when there is none, or the phase wants its own) to run it. */
 		begin: method(obj({ phase: PhaseId, argument: opt(str({ max: 1_000 })) })),
+		/** Builds one of the spec's ready tickets, by its id, in a session of its own. */
+		build: method(obj({ ticket: str({ min: 1, max: 200 }) })),
+		/** Follows the spec the person names, when the agent did not say it. */
+		follow: method(obj({ spec: str({ min: 1, max: 1_000 }) })),
+		/** Reads the spec and its tickets again. */
+		refresh: method(),
 		/** Ends the phase under way. */
 		finish: method(Report),
 	},
 	ticks: {
-		read: { label: messages.message("tickRead"), gives: ["road", "session"], atLeast: viewer },
+		read: { label: messages.message("tickRead"), gives: ["road", "session", "work"], atLeast: viewer },
 		report: { label: messages.message("tickReport"), gives: ["read", "finish"], atLeast: participant },
-		drive: { label: messages.message("tickDrive"), for: "people", gives: ["report", "begin"], atLeast: editor },
+		drive: {
+			label: messages.message("tickDrive"),
+			for: "people",
+			gives: ["report", "begin", "build", "follow", "refresh"],
+			atLeast: editor,
+		},
 	},
 	input: obj({ idea: str({ min: 1, max: 4_000 }) }),
 });

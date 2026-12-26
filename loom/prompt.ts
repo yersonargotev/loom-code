@@ -28,5 +28,7 @@ How Loom works, for this phase:
 - Speak the person's language. Many people here speak Spanish.
 - Ask every question that has likely answers with \`${ASK_TOOL}\`, one question per call, with 2 to 5 \`choices\`: your recommended one first, ending in "(recomendada)" or its word in the person's language. It shows as a card with buttons. After asking, end your turn: the answer arrives as a message. The person may also answer in the chat.
 - When the skill reaches its end, call \`${FINISH_TOOL}\` once with \`flow: "${flow}"\`, \`phase: "${phase}"\`, a one-line \`summary\` in the person's language, and the skill you recommend \`next\`. Then end your turn. Loom offers or begins the next step, so never start another skill yourself.
+- At the end of \`to-spec\` and \`to-tickets\`, give that call the published \`spec\` too: its issue (\`#1\` or its address), or its path in \`.scratch\`. Loom reads its tickets from there and shows them to the person.
+- \`implement\` builds the one ticket named above. Leave the others: Loom starts each in a session of its own.
 - When a skill tells you to start another one after the person's yes, call it with that skill as \`next\` and \`agreed: true\`.`;
 }
