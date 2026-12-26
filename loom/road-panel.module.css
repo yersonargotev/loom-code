@@ -1,0 +1,162 @@
+.panel {
+	display: flex;
+	flex-direction: column;
+	min-inline-size: 0;
+	min-block-size: 0;
+}
+
+.scroll {
+	flex: 1 1 0;
+	min-block-size: 0;
+	overflow-y: auto;
+	padding: var(--semantic-dimension-space-padding-large);
+}
+
+.idea {
+	display: -webkit-box;
+	overflow: hidden;
+	margin: 0 0 var(--semantic-dimension-space-gap-large);
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: 3;
+	color: var(--semantic-color-text-primary);
+	font: var(--semantic-typography-heading-app-5);
+}
+
+.steps {
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+/* Each step hangs from the line the road draws from mark to mark. */
+.step {
+	position: relative;
+	display: flex;
+	gap: var(--semantic-dimension-space-gap-medium);
+	padding-block-end: var(--semantic-dimension-space-gap-large);
+	color: var(--semantic-color-text-primary);
+	font: var(--semantic-typography-ui-primary);
+}
+
+.step:not(:last-child)::before {
+	content: "";
+	position: absolute;
+	inset-block: 1.375rem 0.125rem;
+	inset-inline-start: calc(0.625rem - var(--semantic-dimension-border-width-default) / 2);
+	border-inline-start: var(--semantic-dimension-border-width-default) solid var(--semantic-color-border-secondary);
+}
+
+.mark {
+	flex: none;
+	display: grid;
+	place-items: center;
+	box-sizing: border-box;
+	inline-size: 1.25rem;
+	block-size: 1.25rem;
+	border: var(--semantic-dimension-border-width-medium) solid var(--semantic-color-border-primary);
+	border-radius: var(--semantic-dimension-radius-full);
+	font-size: 0.875rem;
+}
+
+.step[data-status="done"] .mark {
+	border-color: transparent;
+	background: var(--semantic-color-background-fill-secondary-positive);
+	color: var(--semantic-color-icon-on-secondary-fill-positive);
+}
+
+.step[data-status="active"] .mark,
+.step[data-status="partial"] .mark {
+	border-color: var(--semantic-color-icon-information);
+}
+
+.step[data-status="active"] .mark::after,
+.step[data-status="partial"] .mark::after {
+	content: "";
+	inline-size: 0.5rem;
+	block-size: 0.5rem;
+	border-radius: var(--semantic-dimension-radius-full);
+	background: var(--semantic-color-icon-information);
+}
+
+.step[data-status="active"] .mark::after {
+	animation: breathe 2s ease-in-out infinite;
+}
+
+.step[data-status="pending"],
+.step[data-status="skipped"] {
+	color: var(--semantic-color-text-secondary);
+}
+
+.step[data-status="skipped"] .title {
+	text-decoration: line-through;
+}
+
+.step[data-status="skipped"] .mark {
+	border-style: dashed;
+}
+
+.step[data-status="active"] .title {
+	font-weight: var(--semantic-font-weight-ui-selected);
+}
+
+.words {
+	min-inline-size: 0;
+}
+
+.optional {
+	color: var(--semantic-color-text-secondary);
+	font: var(--semantic-typography-ui-secondary);
+}
+
+.line {
+	display: -webkit-box;
+	overflow: hidden;
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: 2;
+	color: var(--semantic-color-text-secondary);
+	font: var(--semantic-typography-ui-secondary);
+}
+
+.step[data-status="active"] .line {
+	-webkit-line-clamp: none;
+}
+
+.next {
+	flex: none;
+	display: flex;
+	flex-direction: column;
+	align-items: stretch;
+	gap: var(--semantic-dimension-space-gap-small);
+	padding: var(--semantic-dimension-space-padding-large);
+	border-block-start: var(--semantic-dimension-border-width-default) solid var(--semantic-color-border-secondary);
+	background: var(--semantic-color-background-surface);
+}
+
+.toolbox {
+	max-inline-size: 22rem;
+	max-block-size: min(36rem, 70dvh);
+	overflow-y: auto;
+}
+
+.skill {
+	display: flex;
+	flex-direction: column;
+	white-space: normal;
+}
+
+.explain {
+	color: var(--semantic-color-text-secondary);
+	font: var(--semantic-typography-ui-secondary);
+}
+
+@keyframes breathe {
+	50% {
+		opacity: 0.35;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.step[data-status="active"] .mark::after {
+		animation: none;
+	}
+}

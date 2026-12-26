@@ -1,21 +1,26 @@
 // The Loom app: at home the projects, in a project its flows and "What do you want to build?", on a flow its own view.
-import { Button, ButtonLink, Container, Heading, Stack, Text, TextArea } from "@earendil-works/elanor-react";
+import { Button, Container, Heading, Stack, Text, TextArea } from "@earendil-works/elanor-react";
 import { compareNames, mayMake, PI_WORKSPACE, type WorkspaceId } from "@earendil-works/pi-roam/v1";
 import { Project } from "@earendil-works/pi-roam/v1/coding";
 import {
 	type AppProps,
+	ChevronRightIcon,
 	ErrorLine,
+	FolderIcon,
+	ForumIcon,
 	HostedView,
 	NotAvailable,
 	useAction,
 	useLinks,
 	useMakeIn,
 	useMessages,
+	useThing,
 	useThings,
 	useWorkspace,
 } from "@earendil-works/pi-roam/v1/web";
-import { useMemo, useState } from "react";
-import { FlowKind } from "./contract.ts";
+import { type ReactNode, useMemo, useRef, useState } from "react";
+import { type FlowId, FlowKind } from "./contract.ts";
+import { justMade } from "./just-made.ts";
 import styles from "./loom-app.module.css";
 import { messages } from "./messages.ts";
 
@@ -52,57 +57,140 @@ function Projects() {
 	if (hold.kind === "failed") return <ErrorLine text={hold.error} />;
 	const projects = hold.held.data.children.rows.filter((row) => row.kind === Project.name).sort(compareNames);
 	return (
-		<Stack gap="medium">
-			<Heading level={1}>{t("app")}</Heading>
-			<Text>{t(projects.length === 0 ? "noProjects" : "pickProject")}</Text>
+		<Stack align="stretch" gap="large">
 			<Stack gap="xSmall">
-				{projects.map((row) => (
-					<ButtonLink
-						data-loom-project={row.workspace}
-						hierarchy="secondary"
-						href={links.href({ kind: "workspace", workspace: row.workspace })}
-						key={row.workspace}
-					>
-						{row.name}
-					</ButtonLink>
-				))}
+				<h1 className={styles.title}>{t("app")}</h1>
+				<Text>{t("welcome")}</Text>
 			</Stack>
+			{projects.length === 0 ? (
+				<Text>{t("noProjects")}</Text>
+			) : (
+				<Rows title={t("pickProject")}>
+					{projects.map((row) => (
+						<Row
+							data-loom-project={row.workspace}
+							href={links.href({ kind: "workspace", workspace: row.workspace })}
+							icon={<FolderIcon />}
+							key={row.workspace}
+							name={row.name}
+						/>
+					))}
+				</Rows>
+			)}
 		</Stack>
+	);
+}
+
+function Rows({ title, children }: { readonly title: string; readonly children: ReactNode }) {
+	return (
+		<section>
+			<Heading level={2}>{title}</Heading>
+			<ul className={styles.rows}>{children}</ul>
+		</section>
+	);
+}
+
+/** A link to a project or a flow, all of it to press. */
+function Row({
+	href,
+	icon,
+	name,
+	detail,
+	...data
+}: {
+	readonly href: string;
+	readonly icon: ReactNode;
+	readonly name: string;
+	readonly detail?: string | undefined;
+	readonly [data: `data-${string}`]: string;
+}) {
+	return (
+		<li>
+			<a className={styles.row} href={href} {...data}>
+				{icon}
+				<span className={styles.words}>
+					<span className={styles.name}>{name}</span>
+					{detail !== undefined && <span className={styles.detail}>{detail}</span>}
+				</span>
+				<ChevronRightIcon />
+			</a>
+		</li>
 	);
 }
 
 /** A project's flows, below the form that makes one. */
 function ProjectFlows({ workspace }: { readonly workspace: WorkspaceId }) {
 	const { t } = useMessages(messages);
-	const links = useLinks();
 	const flows = useThings(workspace, { kind: FlowKind });
 	const rows = useMemo(() => (flows.kind === "ready" ? [...flows.rows].sort(compareNames) : []), [flows]);
 	return (
-		<Stack align="stretch" gap="large">
+		<Stack align="stretch" gap="xLarge">
 			<NewFlow workspace={workspace} />
 			{flows.kind === "loading" && <Text>{t("loading")}</Text>}
 			{flows.kind === "unavailable" && <NotAvailable />}
 			{flows.kind === "failed" && <ErrorLine text={flows.error} />}
 			{rows.length > 0 && (
-				<Stack gap="xSmall">
-					<Heading level={2}>{t("flows")}</Heading>
+				<Rows title={t("flows")}>
 					{rows.map((row) => (
-						<ButtonLink
-							data-loom-flow={row.thing}
-							hierarchy="secondary"
-							href={links.href({ kind: "thing", workspace, thing: row.thing })}
-							key={row.thing}
-						>
-							{row.name}
-						</ButtonLink>
+						<FlowRow flow={row.thing as FlowId} key={row.thing} name={row.name} workspace={workspace} />
 					))}
-				</Stack>
+				</Rows>
 			)}
 		</Stack>
 	);
 }
 
+const ROW_READ = ["road", "work"] as const;
+
+/** A flow, and where it stands. */
+function FlowRow({
+	workspace,
+	flow,
+	name,
+}: {
+	readonly workspace: WorkspaceId;
+	readonly flow: FlowId;
+	readonly name: string;
+}) {
+	const { t } = useMessages(messages);
+	const links = useLinks();
+	const hold = useThing(FlowKind, workspace, flow, ROW_READ);
+	const status = (): string | undefined => {
+		if (hold.kind !== "ready") return undefined;
+		const { road, work } = hold.held.data;
+		const next = road.offer?.phases[0];
+		const tickets = work.read?.kind === "inbox" ? [] : (work.read?.tickets ?? []);
+		const done = tickets.filter(({ closed }) => closed).length;
+		const where =
+			road.active !== null
+				? t("statusActive", road.active)
+				: road.begun.length === 0
+					? t("statusNew")
+					: next === undefined
+						? t("statusDone")
+						: t("statusNext", next);
+		return tickets.length === 0 ? where : `${where} · ${t("progress", done, tickets.length)}`;
+	};
+	return (
+		<Row
+			data-loom-flow={flow}
+			detail={status()}
+			href={links.href({ kind: "thing", workspace, thing: flow })}
+			icon={<ForumIcon />}
+			name={name}
+		/>
+	);
+}
+
 const MAKES = ["makes"] as const;
+
+/** Ways to begin, each with the words it puts in the form: the on-ramps of the `start` skill, as a person says them. */
+const STARTERS = [
+	["homeIdea", "homeIdeaText"],
+	["homeBug", "homeBugText"],
+	["homeIssues", "homeIssuesText"],
+	["homeResume", "homeResumeText"],
+] as const;
 
 /** The longest flow name taken from an idea. */
 const NAME_MAX = 80;
@@ -114,18 +202,33 @@ function NewFlow({ workspace }: { readonly workspace: WorkspaceId }) {
 	const makeIn = useMakeIn();
 	const action = useAction();
 	const [idea, setIdea] = useState("");
+	const area = useRef<HTMLTextAreaElement>(null);
 	const hold = useWorkspace(workspace, MAKES);
 	if (hold.kind !== "ready" || !mayMake(hold.held.data.makes, FlowKind)) return null;
 	const words = idea.trim();
 	const make = async () => {
 		const name = words.replaceAll(/\s+/g, " ").slice(0, NAME_MAX).trim();
 		const made = await action.run((ctx) => makeIn(workspace, FlowKind, { name, input: { idea: words } }, ctx));
-		if (made.kind === "done") links.open({ kind: "thing", workspace, thing: made.value.thing });
+		if (made.kind !== "done") return;
+		justMade(made.value.thing as FlowId);
+		links.open({ kind: "thing", workspace, thing: made.value.thing });
+	};
+	const begin = (text: string) => {
+		setIdea(text);
+		area.current?.focus();
 	};
 	return (
-		<Stack align="stretch" gap="small">
-			<Heading level={1}>{t("newFlow")}</Heading>
+		<Stack align="stretch" gap="medium">
+			<h1 className={styles.title}>{t("newFlow")}</h1>
+			<div className={styles.starters}>
+				{STARTERS.map(([label, text]) => (
+					<Button data-loom-starter={label} hierarchy="secondary" key={label} onClick={() => begin(t(text))}>
+						{t(label)}
+					</Button>
+				))}
+			</div>
 			<TextArea
+				ref={area}
 				aria-label={t("newFlow")}
 				data-loom-idea=""
 				maxLength={4_000}

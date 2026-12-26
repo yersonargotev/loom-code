@@ -15,6 +15,15 @@ export const PhaseId = oneOf(
 	"diagnosing-bugs",
 	"triage",
 	"retro",
+	"implement-spec",
+	"code-review",
+	"improve-codebase-architecture",
+	"research",
+	"to-questionnaire",
+	"domain-modeling",
+	"handoff",
+	"pr",
+	"setup-matt-pocock-skills",
 );
 export type PhaseId = Static<typeof PhaseId>;
 
@@ -32,7 +41,7 @@ export const ReportFields = {
 	alternatives: opt(arr(PhaseId, { max: 4 })),
 	/** What the next skill works on: a ticket, a spec, a map. */
 	argument: opt(str({ max: 1_000 })),
-	/** The spec this flow follows, once it is published: `#1`, its address, or its path in `.scratch`. */
+	/** What this flow follows, once published: a spec or map (`#1`, its address, its `.scratch` path), or `inbox`. */
 	spec: opt(str({ max: 1_000 })),
 	/** The person already said yes to `next` in the chat. */
 	agreed: opt(bool()),
@@ -54,6 +63,14 @@ export const Road = obj({
 	begun: arr(PhaseId),
 });
 export type Road = Static<typeof Road>;
+
+/** The skills a person can run at any point, off the road, by what they are for. */
+export const TOOLBOX = {
+	think: ["grill-with-docs", "wayfinder", "research", "prototype", "to-questionnaire", "domain-modeling"],
+	build: ["to-spec", "to-tickets", "implement-spec", "diagnosing-bugs"],
+	check: ["code-review", "improve-codebase-architecture", "retro"],
+	organize: ["triage", "pr", "handoff", "setup-matt-pocock-skills"],
+} as const satisfies Record<string, readonly PhaseId[]>;
 
 /** The steps after each on-ramp; `?` marks an optional one. */
 const ROADS: Partial<Record<PhaseId, readonly (PhaseId | "prototype?")[]>> = {
@@ -79,7 +96,7 @@ export function newRoad(idea: string): Road {
 
 /** Phases that run in a session of their own (`ROAD.md`: start each /implement fresh). */
 export function needsFreshSession(phase: PhaseId): boolean {
-	return phase === "implement";
+	return phase === "implement" || phase === "implement-spec";
 }
 
 /**
@@ -135,7 +152,10 @@ function offered(steps: readonly Step[], report: Report): PhaseId[] {
 	return [...new Set(phases)];
 }
 
-/** `steps` with a place for `phase`: an on-ramp opens its road after the front door; another one goes at the end. */
+/**
+ * `steps` with a place for `phase`: an on-ramp opens its road after the front door; another one goes right after what is
+ * done, so the steps still to come stay to come.
+ */
 function withPhase(steps: readonly Step[], phase: PhaseId): readonly Step[] {
 	if (steps.some((step) => step.phase === phase)) return steps;
 	const road = steps.length === 1 ? ROADS[phase] : undefined;
@@ -143,5 +163,6 @@ function withPhase(steps: readonly Step[], phase: PhaseId): readonly Step[] {
 		const optional = name === "prototype?";
 		return { phase: optional ? "prototype" : name, optional, status: "pending", summary: "" };
 	});
-	return [...steps, ...added];
+	const at = steps.length === 1 ? 1 : steps.findLastIndex((step) => step.status !== "pending") + 1;
+	return [...steps.slice(0, at), ...added, ...steps.slice(at)];
 }

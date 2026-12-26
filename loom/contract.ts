@@ -34,22 +34,26 @@ export const FlowKind = loomPlugin.thing("flow", {
 	methods: {
 		/** Starts a phase: tells the flow's session (made when there is none, or the phase wants its own) to run it. */
 		begin: method(obj({ phase: PhaseId, argument: opt(str({ max: 1_000 })) })),
-		/** Builds one of the spec's ready tickets, by its id, in a session of its own. */
+		/** Works on one ticket, by its id, in a session of its own: builds it, or settles it on a map, or sorts it. */
 		build: method(obj({ ticket: str({ min: 1, max: 200 }) })),
-		/** Follows the spec the person names, when the agent did not say it. */
+		/** Follows the spec, map or inbox the person names. */
 		follow: method(obj({ spec: str({ min: 1, max: 1_000 }) })),
 		/** Reads the spec and its tickets again. */
 		refresh: method(),
+		/** Closes a ticket in its tracker. */
+		close: method(obj({ ticket: str({ min: 1, max: 200 }) })),
+		/** The text of the spec, one of its tickets or a note of the project, in Markdown. */
+		text: method(obj({ where: str({ min: 1, max: 1_000 }) }), obj({ text: str() })),
 		/** Ends the phase under way. */
 		finish: method(Report),
 	},
 	ticks: {
-		read: { label: messages.message("tickRead"), gives: ["road", "session", "work"], atLeast: viewer },
+		read: { label: messages.message("tickRead"), gives: ["road", "session", "work", "text"], atLeast: viewer },
 		report: { label: messages.message("tickReport"), gives: ["read", "finish"], atLeast: participant },
 		drive: {
 			label: messages.message("tickDrive"),
 			for: "people",
-			gives: ["report", "begin", "build", "follow", "refresh"],
+			gives: ["report", "begin", "build", "follow", "refresh", "close"],
 			atLeast: editor,
 		},
 	},

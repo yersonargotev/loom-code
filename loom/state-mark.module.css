@@ -1,0 +1,47 @@
+.mark {
+	flex: none;
+	display: grid;
+	place-items: center;
+	box-sizing: border-box;
+	inline-size: 1.25rem;
+	block-size: 1.25rem;
+	border-radius: var(--semantic-dimension-radius-full);
+	color: var(--semantic-color-icon-secondary);
+	font-size: 0.875rem;
+}
+
+.mark[data-state="ready"],
+.mark[data-state="active"] {
+	border: var(--semantic-dimension-border-width-medium) solid var(--semantic-color-icon-information);
+}
+
+.mark[data-state="active"]::after {
+	content: "";
+	inline-size: 0.5rem;
+	block-size: 0.5rem;
+	border-radius: var(--semantic-dimension-radius-full);
+	background: var(--semantic-color-icon-information);
+	animation: breathe 2s ease-in-out infinite;
+}
+
+.mark[data-state="built"] {
+	background: var(--semantic-color-background-fill-secondary-warning);
+	color: var(--semantic-color-icon-on-secondary-fill-warning);
+}
+
+.mark[data-state="done"] {
+	background: var(--semantic-color-background-fill-secondary-positive);
+	color: var(--semantic-color-icon-on-secondary-fill-positive);
+}
+
+@keyframes breathe {
+	50% {
+		opacity: 0.35;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.mark[data-state="active"]::after {
+		animation: none;
+	}
+}

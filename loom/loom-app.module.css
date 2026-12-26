@@ -1,6 +1,70 @@
 /* The app's own screens: one readable column, inset from the bar. */
 .page {
-	max-inline-size: 40rem;
+	max-inline-size: 42rem;
 	margin-inline: auto;
-	padding-block: var(--semantic-dimension-space-padding-xxx-large);
+	padding-block: var(--semantic-dimension-space-padding-xxxx-large);
+}
+
+.title {
+	margin: 0;
+	color: var(--semantic-color-text-primary);
+	font: var(--semantic-typography-heading-app-3);
+}
+
+.starters {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--semantic-dimension-space-gap-small);
+}
+
+.rows {
+	display: flex;
+	flex-direction: column;
+	gap: var(--semantic-dimension-space-gap-small);
+	margin: var(--semantic-dimension-space-gap-medium) 0 0;
+	padding: 0;
+	list-style: none;
+}
+
+.row {
+	display: flex;
+	align-items: center;
+	gap: var(--semantic-dimension-space-gap-medium);
+	padding: var(--semantic-dimension-space-padding-medium) var(--semantic-dimension-space-padding-large);
+	border: var(--semantic-dimension-border-width-default) solid var(--semantic-color-border-secondary);
+	border-radius: var(--semantic-dimension-radius-medium);
+	color: var(--semantic-color-text-primary);
+	font: var(--semantic-typography-ui-primary);
+	text-decoration: none;
+}
+
+.row:hover {
+	border-color: var(--semantic-color-border-primary);
+	background: var(--semantic-color-background-fill-ghost-hover);
+}
+
+.row:focus-visible {
+	outline: var(--semantic-dimension-border-width-focus-ring) solid var(--semantic-color-focus-ring);
+}
+
+.row > svg {
+	flex: none;
+	color: var(--semantic-color-icon-secondary);
+}
+
+.words {
+	flex: 1 1 0;
+	display: flex;
+	flex-direction: column;
+	min-inline-size: 0;
+	overflow-wrap: anywhere;
+}
+
+.name {
+	font-weight: var(--semantic-font-weight-ui-selected);
+}
+
+.detail {
+	color: var(--semantic-color-text-secondary);
+	font: var(--semantic-typography-ui-secondary);
 }

@@ -33,7 +33,7 @@ it(
 			{
 				plugins: [ROOT, TEST_MODEL_PROVIDER],
 				as: owner,
-				viewport: { width: 1440, height: 1100, phone: false },
+				viewport: { width: 1440, height: 900, phone: false },
 				allowWarnings: "the built-in pages' own",
 			},
 			context,
@@ -56,7 +56,7 @@ it(
 		await browser.type("[data-loom-idea]", IDEA);
 		await shot("1-idea");
 		await browser.click("[data-loom-create]");
-		await browser.click('[data-loom-begin="start"]');
+		// The words are enough: the flow begins by itself.
 		await browser.wait(step("start", "active"));
 
 		await browser.wait(labelled("label", KNOWN));
@@ -96,18 +96,22 @@ it(
 		// Built here, so the one that waited for it can go on.
 		await browser.wait(ticket("#4", "ready"));
 		await browser.wait(`document.querySelector('[data-loom-build-next="#4"]')`);
-		await browser.wait(`document.querySelector('[data-loom-open="#3"][aria-current="true"]')`);
+		await browser.wait(`document.querySelector('[data-loom-ticket="#3"][data-current]')`);
 		await shot("7-construido");
 
-		// Closed on GitHub, then GitHub out of reach: the last read stays, beside the reason.
-		await github.close(3);
-		await browser.click("[data-loom-refresh]");
-		await browser.wait(ticket("#3", "done"));
+		// Read and closed from the panel, then GitHub out of reach: the last read stays, beside the reason.
+		await browser.click('[data-loom-open="#3"]');
+		await browser.wait(`document.querySelector("[data-loom-text]")?.textContent.includes("sus prendas")`);
+		await shot("8-ticket");
+		await browser.click('[data-loom-close="#3"]');
+		await browser.wait(`document.querySelector('[data-loom-close="#3"]') === null`);
+		await browser.click("[data-loom-back]");
+		await browser.wait(`document.querySelector("[data-loom-progress]").textContent === "2 de 3 hechos"`);
 		await github.signOut();
 		await browser.click("[data-loom-refresh]");
 		await browser.wait(`document.querySelector('[data-loom-problem="noLogin"]')`);
-		await browser.wait(ticket("#3", "done"));
-		await shot("8-sin-sesion");
+		await browser.wait(`document.querySelector('[data-loom-ticket="#3"][data-status="done"]')`);
+		await shot("9-sin-sesion");
 		assert.deepEqual(browser.errors, []);
 	},
 );
