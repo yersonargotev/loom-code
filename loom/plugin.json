@@ -1,0 +1,7 @@
+{
+	"$schema": "https://pi.dev/schemas/pi-roam-plugin.schema.json",
+	"name": "yerson.loom",
+	"version": "0.1.0",
+	"title": "Loom",
+	"description": "El flujo de las skills de Matt Pocock, paso a paso"
+}

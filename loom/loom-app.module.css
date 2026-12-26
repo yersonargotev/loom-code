@@ -1,0 +1,6 @@
+/* The app's own screens: one readable column, inset from the bar. */
+.page {
+	max-inline-size: 40rem;
+	margin-inline: auto;
+	padding-block: var(--semantic-dimension-space-padding-xxx-large);
+}

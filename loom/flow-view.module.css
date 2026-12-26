@@ -1,0 +1,88 @@
+/* The road beside the session; above it where the pane is narrow. */
+.screen {
+	display: flex;
+	flex-direction: row;
+	block-size: 100%;
+	min-block-size: 0;
+}
+
+.road {
+	flex: 0 0 19rem;
+	display: flex;
+	flex-direction: column;
+	gap: var(--semantic-dimension-space-gap-medium);
+	overflow-y: auto;
+	padding: var(--semantic-dimension-space-padding-large);
+	border-inline-end: var(--semantic-dimension-border-width-default) solid var(--semantic-color-border-secondary);
+}
+
+.session {
+	flex: 1 1 0;
+	display: flex;
+	flex-direction: column;
+	min-inline-size: 0;
+	min-block-size: 0;
+}
+
+.empty {
+	margin: auto;
+	padding: var(--semantic-dimension-space-padding-large);
+}
+
+.steps {
+	display: flex;
+	flex-direction: column;
+	gap: var(--semantic-dimension-space-gap-small);
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.step {
+	display: flex;
+	gap: var(--semantic-dimension-space-gap-small);
+	color: var(--semantic-color-text-primary);
+	font: var(--semantic-typography-ui-primary);
+}
+
+.step[data-status="pending"],
+.step[data-status="skipped"] {
+	color: var(--semantic-color-text-secondary);
+}
+
+.step[data-status="active"] .title {
+	font-weight: var(--semantic-font-weight-ui-selected);
+}
+
+.mark {
+	inline-size: 1.25rem;
+	flex: none;
+	text-align: center;
+}
+
+.detail {
+	color: var(--semantic-color-text-secondary);
+	font: var(--semantic-typography-ui-secondary);
+}
+
+.offer {
+	display: flex;
+	flex-direction: column;
+	gap: var(--semantic-dimension-space-gap-small);
+	padding: var(--semantic-dimension-space-padding-medium);
+	border: var(--semantic-dimension-border-width-default) solid var(--semantic-color-border-primary);
+	border-radius: var(--semantic-dimension-radius-medium);
+}
+
+@media (width < 48rem) {
+	.screen {
+		flex-direction: column;
+	}
+
+	.road {
+		flex: 0 0 auto;
+		max-block-size: 45%;
+		border-inline-end: none;
+		border-block-end: var(--semantic-dimension-border-width-default) solid var(--semantic-color-border-secondary);
+	}
+}
