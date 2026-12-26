@@ -1,6 +1,6 @@
 // A flow's view: the road on the left, the session running it in the middle, and the project's tickets and documents on
 // the right. In a narrow pane one of the three shows at a time, picked at the top.
-import { Button, IconButton, SegmentedControl, Text } from "@earendil-works/elanor-react";
+import { Button, SegmentedControl, Text } from "@earendil-works/elanor-react";
 import {
 	DockToRightIcon,
 	ErrorLine,
@@ -33,27 +33,27 @@ export function FlowScreen({ held, thing }: FlowProps) {
 	const [opened, setOpened] = useState({ session: latest, over: latest });
 	const session = opened.over === latest ? opened.session : latest;
 	const [pane, setPane] = useState<Pane>("chat");
-	const [folded, setFolded] = useState(false);
+	const [choice, setFolded] = useState<boolean | null>(null);
 	useFreshWork(held);
-	// Before the project has something to show, the panel would be an empty third of the screen.
+	// Before the project has something to show, the panel would be an empty third of the screen: it waits folded.
 	const { survey } = work;
 	const hasProject =
 		work.spec !== null || work.problem !== null || (survey?.works.length ?? 0) > 0 || (survey?.docs.length ?? 0) > 0;
+	const folded = choice ?? !hasProject;
 	const panes: readonly (readonly [Pane, string])[] = [
 		["road", t("tabRoad")],
 		["chat", t("tabChat")],
-		...(hasProject ? [["project", t("tabProject")] as const] : []),
+		...(session === null ? [] : [["project", t("tabProject")] as const]),
 	];
-	const shown = pane === "project" && !hasProject ? "chat" : pane;
 	return (
 		<div className={styles.query}>
-			<div className={styles.screen} data-folded={folded || undefined} data-loom-pane={shown}>
+			<div className={styles.screen} data-folded={folded || undefined} data-loom-pane={pane}>
 				<SegmentedControl.Root
 					className={styles.switch}
 					onValueChange={([next]) => {
 						if (next !== undefined) setPane(next);
 					}}
-					value={[shown]}
+					value={[pane]}
 				>
 					{panes.map(([id, label]) => (
 						<SegmentedControl.Item data-loom-show={id} key={id} value={id}>
@@ -72,7 +72,7 @@ export function FlowScreen({ held, thing }: FlowProps) {
 						<Next brief held={held} onBegin={() => setPane("chat")} />
 					</div>
 				</section>
-				{hasProject && (
+				{session !== null && (
 					<ProjectPanel
 						className={styles.project}
 						held={held}
@@ -84,17 +84,17 @@ export function FlowScreen({ held, thing }: FlowProps) {
 						shown={session}
 					/>
 				)}
-				{hasProject && folded && (
-					<div className={styles.unfold}>
-						<IconButton
-							aria-label={t("showPanel")}
-							data-loom-unfold=""
-							onClick={() => setFolded(false)}
-							title={t("showPanel")}
-						>
-							<DockToRightIcon />
-						</IconButton>
-					</div>
+				{session !== null && folded && (
+					<button
+						className={styles.unfold}
+						data-loom-unfold=""
+						onClick={() => setFolded(false)}
+						title={t("showPanel")}
+						type="button"
+					>
+						<DockToRightIcon />
+						<span>{t("panelName")}</span>
+					</button>
 				)}
 			</div>
 		</div>

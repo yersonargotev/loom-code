@@ -47,6 +47,8 @@ const REPO_ISSUES = "repos/{owner}/{repo}/issues";
 const LABELS = "docs/agents/triage-labels.md";
 const TRACKER = "docs/agents/issue-tracker.md";
 
+/** The most folders of a project looked into for a repository of their own. */
+const REPOS_MAX = 60;
 /** The most names read of one folder, and the most features of `.scratch`: a panel, not a file browser. */
 const NAMES_MAX = 200;
 const FEATURES_MAX = 50;
@@ -55,12 +57,16 @@ const TITLES_MAX = 60;
 /** The longest text shown of one file or issue. */
 const TEXT_MAX = 200_000;
 
+/** A folder the skills keep things in, by its path from the project's (`""`, or `app/`). */
+type Repo = { readonly at: string; readonly git: boolean; readonly skills: boolean };
+
 /** A project's folder on its machine, read for one call. */
 export class Tracker {
 	readonly #host: MachineHost;
 	readonly #folder: string;
 	readonly #context: Context;
 	#open: Promise<readonly Issue[]> | undefined;
+	#found: Promise<readonly Repo[]> | undefined;
 
 	constructor(host: MachineHost, folder: string, context: Context) {
 		this.#host = host;
@@ -70,22 +76,24 @@ export class Tracker {
 
 	/** The spec, map or inbox `ref` names, and its tickets. */
 	async read(ref: SpecRef): Promise<SpecRead> {
-		const roles = roleNames(await this.#text(LABELS));
-		if (ref.kind === "local") return this.#readScratch(ref.feature, roles);
+		if (ref.kind === "local") return this.#readScratch(ref.feature, ref.within);
+		const roles = roleNames(await this.#text((await this.#onGitHub()).at + LABELS));
 		return ref.kind === "inbox" ? this.#readInbox(roles) : this.#readIssue(ref.issue, roles);
 	}
 
 	/** What the project has: its tracker, the specs and maps in it, and its notes. */
 	async survey(): Promise<Survey> {
-		const setup = await this.#text(TRACKER);
+		const repos = await this.#repos();
+		const setups = await Promise.all(repos.map(({ at }) => this.#text(at + TRACKER)));
+		const setup = setups.find((text) => text !== undefined);
 		const tracker = setup === undefined ? "none" : trackerOf(setup);
 		const [local, github, docs] = await Promise.all([
-			this.#scratchWorks(),
+			Promise.all(repos.map(({ at }) => this.#scratchWorks(at))),
 			// Not every project is on GitHub: a failure here is no news, as following a spec tells it.
 			tracker === "github" || tracker === "none" ? this.#githubWorks().catch(() => []) : [],
-			this.#docs(),
+			Promise.all(repos.map(({ at }) => this.#docs(at))),
 		]);
-		return { tracker, works: [...local, ...github], docs };
+		return { tracker, works: [...local.flat(), ...github], docs: await this.#titled(docs.flat()) };
 	}
 
 	/** The text of a ticket, a spec or a note: an issue with its comments, or a file. */
@@ -189,8 +197,19 @@ export class Tracker {
 		return loose ? [...works, { spec: INBOX, title: "", kind: "inbox" }] : works;
 	}
 
-	async #readScratch(feature: string, roles: RoleNames): Promise<SpecRead> {
-		const folder = `.scratch/${feature}`;
+	async #readScratch(feature: string, within: string): Promise<SpecRead> {
+		const repos = await this.#repos();
+		const having = await Promise.all(
+			repos.map(async (repo) =>
+				(await this.#names(`${repo.at}.scratch`, "directory")).includes(feature) ? repo : null,
+			),
+		);
+		const holders = having.filter((repo) => repo !== null);
+		// By the folder that was named; else wherever it is.
+		const holder = holders.find(({ at }) => at === `${within}/`) ?? holders[0];
+		if (holder === undefined) throw new TrackerProblem("notFound", feature);
+		const folder = `${holder.at}.scratch/${feature}`;
+		const roles = roleNames(await this.#text(holder.at + LABELS));
 		const [spec, map, names] = await Promise.all([
 			this.#text(`${folder}/spec.md`),
 			this.#text(`${folder}/map.md`),
@@ -216,11 +235,11 @@ export class Tracker {
 		};
 	}
 
-	async #scratchWorks(): Promise<WorkRow[]> {
-		const features = (await this.#names(".scratch", "directory")).slice(0, FEATURES_MAX);
+	async #scratchWorks(at: string): Promise<WorkRow[]> {
+		const features = (await this.#names(`${at}.scratch`, "directory")).slice(0, FEATURES_MAX);
 		const works = await Promise.all(
 			features.map(async (feature): Promise<WorkRow | null> => {
-				const folder = `.scratch/${feature}`;
+				const folder = `${at}.scratch/${feature}`;
 				const [spec, map] = await Promise.all([this.#text(`${folder}/spec.md`), this.#text(`${folder}/map.md`)]);
 				if (spec === undefined && map === undefined && (await this.#names(`${folder}/issues`)).length === 0)
 					return null;
@@ -232,12 +251,12 @@ export class Tracker {
 	}
 
 	/** The notes the skills write and read, by where they keep them. */
-	async #docs(): Promise<Doc[]> {
-		const below = async (folder: string) => (await this.#names(folder)).map((name) => `${folder}/${name}`);
+	async #docs(at: string): Promise<Doc[]> {
+		const below = async (folder: string) => (await this.#names(at + folder)).map((name) => `${folder}/${name}`);
 		const [root, features, contexts, ...folders] = await Promise.all([
-			this.#names("."),
-			this.#names(".scratch", "directory"),
-			this.#names("src", "directory"),
+			this.#names(`${at}.`),
+			this.#names(`${at}.scratch`, "directory"),
+			this.#names(`${at}src`, "directory"),
 			...["docs/adr", "docs/research", "research", ".out-of-scope", "docs/agents"].map(below),
 		]);
 		const inFeatures = await Promise.all(features.slice(0, FEATURES_MAX).map((name) => below(`.scratch/${name}`)));
@@ -253,6 +272,10 @@ export class Tracker {
 			...inFeatures.flat().filter((path) => !/\/(spec|map)\.md$/.test(path)),
 		];
 		const docs = paths.map(docAt).filter((doc) => doc !== null);
+		return docs.map((doc) => ({ ...doc, path: at + doc.path }));
+	}
+
+	#titled(docs: readonly Doc[]): Promise<Doc[]> {
 		return Promise.all(docs.map((doc, index) => (index < TITLES_MAX ? this.#named(doc) : doc)));
 	}
 
@@ -261,6 +284,33 @@ export class Tracker {
 		if (doc.group === "glossary") return doc;
 		const text = await this.#text(doc.path).catch(() => undefined);
 		return { ...doc, title: heading(text ?? "") ?? doc.title };
+	}
+
+	/**
+	 * Where the skills keep things: the project's folder, and each folder right below it that is a repository or that the
+	 * skills have written in. An agent asked for a new app often makes its repository in a folder of the project.
+	 */
+	#repos(): Promise<readonly Repo[]> {
+		this.#found ??= (async () => {
+			const [own, below] = await Promise.all([this.#marks(""), this.#names(".", "directory")]);
+			const folders = below.filter((name) => !name.startsWith(".") && name !== "node_modules").slice(0, REPOS_MAX);
+			const nested = await Promise.all(folders.map((name) => this.#marks(`${name}/`)));
+			return [own, ...nested.filter(({ git, skills }) => git || skills)];
+		})();
+		return this.#found;
+	}
+
+	async #marks(at: string): Promise<Repo> {
+		const listed = await this.#host.env.listDir(`${this.#folder}/${at}`, this.#context);
+		const names = new Set(listed.ok ? listed.value.map(({ name }) => name) : []);
+		const skills = [".scratch", "GLOSSARY.md", "CONTEXT.md"].some((name) => names.has(name));
+		return { at, git: names.has(".git"), skills };
+	}
+
+	/** The repository whose issues are read: the project's folder, unless only a folder below it is one. */
+	async #onGitHub(): Promise<Repo> {
+		const repos = await this.#repos();
+		return repos.find(({ git }) => git) ?? repos[0]!;
 	}
 
 	/** The names in `folder`, sorted; none when it isn't there. */
@@ -291,13 +341,14 @@ export class Tracker {
 	/** What GitHub answers at `path`, asked by the machine's `gh` in the project's folder. */
 	async #gh<T>(path: string, options: readonly string[] = ["--method", "GET"]): Promise<T> {
 		const args = ["api", ...options, path];
+		const cwd = `${this.#folder}/${(await this.#onGitHub()).at}`;
 		let stdout = "";
 		let stderr = "";
 		const windows = this.#host.platform === "windows";
 		const result = await this.#host.env.exec(
 			windows ? ["gh", ...args] : ["sh", "-c", GH_SH, "gh", ...args],
 			{
-				cwd: this.#folder,
+				cwd,
 				timeout: GH_TIMEOUT_MS,
 				env: { GH_PROMPT_DISABLED: "1", GH_NO_UPDATE_NOTIFIER: "1", GH_PAGER: "cat", NO_COLOR: "1" },
 				onOutput: (text, _context, { stream }) => {

@@ -44,8 +44,13 @@ it("takes an issue, a .scratch feature or the inbox, and nothing else", () => {
 		kind: "github",
 		issue: "repos/ana/tienda/issues/12",
 	});
-	for (const path of [".scratch/pedidos/spec.md", ".scratch/pedidos", "/home/ana/tienda/.scratch/pedidos/map.md"]) {
-		assert.deepEqual(specRef(path), { kind: "local", feature: "pedidos" });
+	for (const [path, within] of [
+		[".scratch/pedidos/spec.md", ""],
+		[".scratch/pedidos", ""],
+		["/home/ana/tienda/.scratch/pedidos/map.md", "tienda"],
+		["app/.scratch/pedidos/spec.md", "app"],
+	] as const) {
+		assert.deepEqual(specRef(path), { kind: "local", feature: "pedidos", within });
 	}
 	assert.deepEqual(specRef("inbox"), { kind: "inbox" });
 	for (const other of ["", "la spec", ".scratch/../..", ".scratch/", "#1; rm -rf ~", "https://example.com/issues/1"]) {
