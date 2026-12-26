@@ -1,6 +1,7 @@
 // A flow's view: the road on the left, the session running it in the middle, and the project's tickets and documents on
 // the right. In a narrow pane one of the three shows at a time, picked at the top.
 import { Button, SegmentedControl, Text } from "@earendil-works/elanor-react";
+import type { SessionId } from "@earendil-works/pi-roam/v1";
 import {
 	DockToRightIcon,
 	ErrorLine,
@@ -45,6 +46,12 @@ export function FlowScreen({ held, thing }: FlowProps) {
 		["chat", t("tabChat")],
 		...(session === null ? [] : [["project", t("tabProject")] as const]),
 	];
+	// What begins goes on in the latest conversation, whichever was being looked at.
+	const follow = () => open(latest);
+	const open = (to: SessionId | null) => {
+		setOpened({ session: to, over: latest });
+		setPane("chat");
+	};
 	return (
 		<div className={styles.query}>
 			<div className={styles.screen} data-folded={folded || undefined} data-loom-pane={pane}>
@@ -61,7 +68,7 @@ export function FlowScreen({ held, thing }: FlowProps) {
 						</SegmentedControl.Item>
 					))}
 				</SegmentedControl.Root>
-				<RoadPanel className={styles.road} held={held} onBegin={() => setPane("chat")} />
+				<RoadPanel className={styles.road} held={held} onBegin={follow} onOpen={open} shown={session} />
 				<section aria-label={t("tabChat")} className={styles.chat} data-loom-chat="">
 					{session === null ? (
 						<FirstStep flow={thing} held={held} />
@@ -69,7 +76,7 @@ export function FlowScreen({ held, thing }: FlowProps) {
 						<SessionFrame key={session} session={session} />
 					)}
 					<div className={styles.next}>
-						<Next brief held={held} onBegin={() => setPane("chat")} />
+						<Next brief held={held} onBegin={follow} />
 					</div>
 				</section>
 				{session !== null && (
@@ -77,10 +84,7 @@ export function FlowScreen({ held, thing }: FlowProps) {
 						className={styles.project}
 						held={held}
 						onFold={() => setFolded(true)}
-						onOpen={(to) => {
-							setOpened({ session: to, over: latest });
-							setPane("chat");
-						}}
+						onOpen={open}
 						shown={session}
 					/>
 				)}

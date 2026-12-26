@@ -4,7 +4,7 @@ import { Button, IconButton, SkeletonText, Text } from "@earendil-works/elanor-r
 import type { SessionId } from "@earendil-works/pi-roam/v1";
 import { ArrowBackIcon, ErrorLine, useAction, useMessages } from "@earendil-works/pi-roam/v1/web";
 import { useEffect, useState } from "react";
-import { readable, withoutTitle } from "./formats.ts";
+import { pathEnd, readable, withoutTitle } from "./formats.ts";
 import { messages } from "./messages.ts";
 import styles from "./project-panel.module.css";
 import type { Held } from "./project-panel.tsx";
@@ -47,8 +47,8 @@ export function Reader({
 				<IconButton aria-label={t("back")} data-loom-back="" onClick={onBack} title={t("back")}>
 					<ArrowBackIcon />
 				</IconButton>
-				<span className={styles.path}>
-					{where.startsWith("https://") ? <Id id={issue(where)} where={where} /> : where}
+				<span className={styles.path} title={where}>
+					{where.startsWith("https://") ? <Id id={issue(where)} where={where} /> : pathEnd(where)}
 				</span>
 			</div>
 			<div className={styles.body}>

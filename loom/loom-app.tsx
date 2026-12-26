@@ -20,6 +20,7 @@ import {
 } from "@earendil-works/pi-roam/v1/web";
 import { type ReactNode, useMemo, useRef, useState } from "react";
 import { type FlowId, FlowKind } from "./contract.ts";
+import { shortened } from "./formats.ts";
 import { justMade } from "./just-made.ts";
 import styles from "./loom-app.module.css";
 import { messages } from "./messages.ts";
@@ -207,7 +208,7 @@ function NewFlow({ workspace }: { readonly workspace: WorkspaceId }) {
 	if (hold.kind !== "ready" || !mayMake(hold.held.data.makes, FlowKind)) return null;
 	const words = idea.trim();
 	const make = async () => {
-		const name = words.replaceAll(/\s+/g, " ").slice(0, NAME_MAX).trim();
+		const name = shortened(words, NAME_MAX);
 		const made = await action.run((ctx) => makeIn(workspace, FlowKind, { name, input: { idea: words } }, ctx));
 		if (made.kind !== "done") return;
 		justMade(made.value.thing as FlowId);

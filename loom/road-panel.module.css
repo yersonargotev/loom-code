@@ -100,7 +100,49 @@
 }
 
 .words {
+	flex: 1;
 	min-inline-size: 0;
+	overflow-wrap: anywhere;
+}
+
+.result > summary {
+	display: flex;
+	align-items: center;
+	cursor: pointer;
+	list-style: none;
+}
+
+.result > summary::-webkit-details-marker {
+	display: none;
+}
+
+.result > summary:focus-visible,
+.revisit:focus-visible {
+	outline: var(--semantic-dimension-border-width-focus-ring) solid var(--semantic-color-focus-ring);
+	border-radius: var(--semantic-dimension-radius-small);
+}
+
+.result > summary > svg {
+	margin-inline-start: auto;
+	color: var(--semantic-color-icon-secondary);
+	transition: rotate 0.15s;
+}
+
+.result:not([open]) > summary > svg {
+	rotate: -90deg;
+}
+
+.revisit {
+	padding: 0;
+	border: 0;
+	background: none;
+	color: var(--semantic-color-text-link);
+	font: var(--semantic-typography-ui-secondary);
+	cursor: pointer;
+}
+
+.revisit:hover {
+	text-decoration: underline;
 }
 
 .optional {
@@ -109,16 +151,8 @@
 }
 
 .line {
-	display: -webkit-box;
-	overflow: hidden;
-	-webkit-box-orient: vertical;
-	-webkit-line-clamp: 2;
 	color: var(--semantic-color-text-secondary);
 	font: var(--semantic-typography-ui-secondary);
-}
-
-.step[data-status="active"] .line {
-	-webkit-line-clamp: none;
 }
 
 .next {
@@ -158,5 +192,9 @@
 @media (prefers-reduced-motion: reduce) {
 	.step[data-status="active"] .mark::after {
 		animation: none;
+	}
+
+	.result > summary > svg {
+		transition: none;
 	}
 }
