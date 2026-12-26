@@ -4,7 +4,7 @@ El flujo de las skills de Matt Pocock, paso a paso: qué toca ahora, qué salió
 
 ## Qué añade
 
-- **Loom** (app `yerson.loom.app`, en Home): eliges un proyecto, dices qué quieres hacer y se abre un camino que empieza solo.
+- **Loom** (app `yerson.loom.app`, con su tarjeta en Home desde Pi Roam 1.12): eliges un proyecto, dices qué quieres hacer y se abre un camino que empieza solo.
 - **Camino** (tipo `yerson.loom.flow`, vive en un proyecto), en tres partes. En una ventana estrecha se ve una a la vez.
   - *Izquierda*: las fases con lo que salió de cada una, y abajo el siguiente paso. Un paso hecho se despliega: muestra su resumen y abre su conversación. **Otras skills** tiene las demás.
   - *Centro*: la sesión que corre la fase.
