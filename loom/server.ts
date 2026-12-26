@@ -171,6 +171,15 @@ export default defineFacet((host) => {
 						return { problem: problemOf(error, ctx) };
 					}
 				})();
+				// A spec was published here and nobody said which: the only one there is.
+				const only = found.survey?.works.filter(({ kind }) => kind !== "inbox") ?? [];
+				const published = road.value.value.steps.some(
+					({ phase, status }) => status === "done" && PUBLISHES.has(phase),
+				);
+				if (spec === null && published && only.length === 1) {
+					await changeWork(work, (now) => ({ ...now, place, ...found, spec: only[0]!.spec }), ctx);
+					return refresh(ctx);
+				}
 				await changeWork(
 					work,
 					// Another spec was named meanwhile: that one's read counts.

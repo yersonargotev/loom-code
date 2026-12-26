@@ -93,7 +93,7 @@ export const NO_WORK: Work = { spec: null, place: null, read: null, problem: nul
 /** Where work is kept: an issue, by its path in GitHub's API, a folder below `.scratch`, or the issues of no spec. */
 export type SpecRef =
 	| { readonly kind: "github"; readonly issue: string }
-	| { readonly kind: "local"; readonly feature: string }
+	| { readonly kind: "local"; readonly feature: string; readonly within: string }
 	| { readonly kind: "inbox" };
 
 /** What `follow` takes for the issues that belong to no spec. */
@@ -106,8 +106,9 @@ export const INBOX = "inbox";
 export function specRef(text: string): SpecRef | null {
 	const words = text.trim();
 	if (words === INBOX) return { kind: "inbox" };
-	const local = /(?:^|\/)\.scratch\/([\w-][\w.-]*)(?:\/|$)/.exec(words);
-	if (local !== null) return { kind: "local", feature: local[1]! };
+	// The folder that holds `.scratch`, when the text says it: a project may keep its repository in a folder of its own.
+	const local = /(?:^|(?:^|\/)([^/]*)\/)\.scratch\/([\w-][\w.-]*)(?:\/|$)/.exec(words);
+	if (local !== null) return { kind: "local", feature: local[2]!, within: local[1] ?? "" };
 	const issue = issuePath(words);
 	if (issue !== null) return { kind: "github", issue };
 	const number = /^#?(\d+)$/.exec(words);

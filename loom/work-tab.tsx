@@ -133,7 +133,7 @@ export function WorkTab({ held, onRead, onTicket, shown }: Props) {
 				<div className={styles.row}>
 					<span className={styles.kind}>{t(KINDS[read?.kind ?? "spec"])}</span>
 					{follow !== undefined && (
-						<Change current={spec} onFollow={follow} pending={action.pending} works={works} />
+						<Change current={read?.where || spec} onFollow={follow} pending={action.pending} works={works} />
 					)}
 				</div>
 				{read === null ? <h2 className={styles.title}>{spec}</h2> : <Title onRead={onRead} read={read} />}

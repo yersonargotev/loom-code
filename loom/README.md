@@ -8,7 +8,7 @@ El flujo de las skills de Matt Pocock, paso a paso: qué toca ahora, qué salió
 - **Camino** (tipo `yerson.loom.flow`, vive en un proyecto), en tres partes. En una ventana estrecha se ve una a la vez.
   - *Izquierda*: las fases con lo que salió de cada una, y abajo el siguiente paso. **Otras skills** tiene las demás.
   - *Centro*: la sesión que corre la fase.
-  - *Derecha*: lo que tiene el proyecto, en **Tickets** y **Documentos**. Se puede ocultar, y no aparece hasta que hay algo.
+  - *Derecha*: lo que tiene el proyecto, en **Tickets** y **Documentos**. Se puede plegar, y empieza plegado hasta que hay algo.
 - Permisos: *Leer* (Viewer) ve el camino, *Terminar una fase* (Participant, también los agentes) y *Empezar fases* (Editor, solo personas).
 
 ## Cómo funciona
@@ -27,7 +27,7 @@ El flujo de las skills de Matt Pocock, paso a paso: qué toca ahora, qué salió
 | Issues sueltos (`triage`) | issues abiertos de GitHub que no son de ninguna spec, con los nombres de `docs/agents/triage-labels.md` |
 | Documentos | `GLOSSARY.md`, `CONTEXT.md`, `docs/adr`, `docs/research`, `.out-of-scope`, `CODING_STANDARDS.md`, `docs/agents` |
 
-Loom encuentra las specs y los mapas solo. Si hay varios, eliges cuál seguir y puedes cambiar después. GitHub se lee con el `gh` de la máquina del proyecto.
+Loom busca en la carpeta del proyecto y en las que tiene justo debajo, porque el agente puede crear el repo en una de ellas. Encuentra las specs y los mapas solo. Si hay varios, eliges cuál seguir y puedes cambiar después. GitHub se lee con el `gh` de la máquina del proyecto.
 
 ## Los tickets
 

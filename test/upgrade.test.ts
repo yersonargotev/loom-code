@@ -16,7 +16,7 @@ import { writeProject } from "./project.ts";
 const REPO = fileURLToPath(new URL("..", import.meta.url));
 
 /** The last commit of `main` whose Loom stored each version of the data: every one a person may still run. */
-const OLDER = ["c9c30c6"];
+const OLDER = ["c9c30c6", "4e73bc1"];
 
 const TICKETS = ["01", "02", "03", "04", "05"];
 
