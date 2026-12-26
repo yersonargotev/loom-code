@@ -16,7 +16,7 @@ El flujo de las skills de Matt Pocock, paso a paso: qué toca ahora, qué salió
 - Empezar una fase envía un mensaje a la sesión del camino para que el agente busque la skill y la siga. `implement`, `implement-spec` y cada ticket abren una sesión nueva; las demás siguen en la misma.
 - Las preguntas usan la herramienta `ask` de Pi Roam, que las muestra como tarjetas con opciones.
 - Al terminar, el agente llama a `yerson__loom__flow__finish` con un resumen y la siguiente skill. Loom la ofrece con un botón. Si la persona ya dijo que sí en el chat, empieza sola, salvo las que necesitan sesión nueva.
-- Si el agente no avisa, **Dar por terminada** cierra la fase a mano.
+- Si el agente no avisa, **Terminar este paso** la cierra a mano.
 
 ## Qué lee del proyecto
 

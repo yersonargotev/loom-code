@@ -16,7 +16,7 @@ import styles from "./flow-view.module.css";
 import { takeJustMade } from "./just-made.ts";
 import { messages } from "./messages.ts";
 import { ProjectPanel, useFreshWork } from "./project-panel.tsx";
-import { RoadPanel } from "./road-panel.tsx";
+import { Next, RoadPanel } from "./road-panel.tsx";
 
 export const FLOW_READ = ["road", "session", "work"] as const;
 
@@ -62,13 +62,16 @@ export function FlowScreen({ held, thing }: FlowProps) {
 					))}
 				</SegmentedControl.Root>
 				<RoadPanel className={styles.road} held={held} onBegin={() => setPane("chat")} />
-				<main className={styles.chat}>
+				<section aria-label={t("tabChat")} className={styles.chat} data-loom-chat="">
 					{session === null ? (
 						<FirstStep flow={thing} held={held} />
 					) : (
 						<SessionFrame key={session} session={session} />
 					)}
-				</main>
+					<div className={styles.next}>
+						<Next brief held={held} onBegin={() => setPane("chat")} />
+					</div>
+				</section>
 				{hasProject && (
 					<ProjectPanel
 						className={styles.project}

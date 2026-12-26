@@ -73,7 +73,10 @@ export function WorkTab({ held, onRead, onTicket, shown }: Props) {
 				{survey?.tracker === "gitlab" && <Text>{t("gitlab")}</Text>}
 				{works.length > 0 ? (
 					<>
-						<h3 className={styles.group}>{t("chooseWork")}</h3>
+						<div>
+							<h3 className={styles.group}>{t("chooseWork")}</h3>
+							<Text>{t("chooseWorkExplain")}</Text>
+						</div>
 						<ul className={styles.list}>
 							{works.map((one) => (
 								<li key={one.spec}>

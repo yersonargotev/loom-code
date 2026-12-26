@@ -55,7 +55,7 @@ What it works on:
 ${about.join("\n")}
 
 Find its file and follow it from the top:
-find .agents .pi .claude ~/.agents ~/.config/pi ~/.pi ~/.claude -path '*/${phase}/SKILL.md' 2>/dev/null | head -1
+find -L .agents/skills .pi/skills .claude/skills ~/.agents/skills ~/.config/pi/skills ~/.pi/agent/skills ~/.claude/skills -maxdepth 4 -path '*/${phase}/SKILL.md' 2>/dev/null | head -1
 When it says to call the Skill tool with another skill, find and follow that one's file the same way. If a file is missing, tell the person which skill it is and how to install it (\`npx skills@latest add mattpocock/skills -a pi\`), and stop.
 
 How Loom works:

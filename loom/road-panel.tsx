@@ -72,7 +72,16 @@ function RoadStep({ step, left }: { readonly step: Step; readonly left: number }
 }
 
 /** What the person can do now: begin an offered step or the next ticket, or end the one under way for the agent. */
-function Next({ held, onBegin }: { readonly held: Held; readonly onBegin: () => void }) {
+export function Next({
+	held,
+	onBegin,
+	brief = false,
+}: {
+	readonly held: Held;
+	readonly onBegin: () => void;
+	/** Only the step itself, for where the conversation needs the room; nothing while one runs. */
+	readonly brief?: boolean;
+}) {
 	const { t } = useMessages(messages);
 	const action = useAction(held);
 	const drive = held.can.drive;
@@ -84,6 +93,7 @@ function Next({ held, onBegin }: { readonly held: Held; readonly onBegin: () => 
 	};
 	const begin = (phase: PhaseId) => void start((ctx) => drive.begin({ phase }, ctx));
 	if (active !== null) {
+		if (brief) return null;
 		return (
 			<div className={styles.next}>
 				<Button
@@ -91,6 +101,7 @@ function Next({ held, onBegin }: { readonly held: Held; readonly onBegin: () => 
 					hierarchy="tertiary"
 					onClick={() => void action.run((ctx) => drive.finish({ phase: active, summary: t("markedDone") }, ctx))}
 					pending={action.pending}
+					title={t("markDoneExplain")}
 				>
 					{t("markDone")}
 				</Button>
@@ -104,6 +115,7 @@ function Next({ held, onBegin }: { readonly held: Held; readonly onBegin: () => 
 	const skill = ticket === undefined ? null : skillFor(ticket, work);
 	const phases = (offer?.phases ?? []).filter((phase) => left.length === 0 || phase !== "implement");
 	const recommended = phases[0];
+	if (brief && (road.begun.length === 0 || (ticket === undefined && recommended === undefined))) return null;
 	return (
 		<div className={styles.next} data-loom-next="">
 			<Heading level={3}>
@@ -124,7 +136,7 @@ function Next({ held, onBegin }: { readonly held: Held; readonly onBegin: () => 
 			)}
 			{ticket === undefined && left.length > 0 && <Text>{t("allBlocked")}</Text>}
 			{ticket === undefined && recommended !== undefined && <Text>{t("phaseExplain", recommended)}</Text>}
-			{phases.map((phase, index) => (
+			{(brief ? phases.slice(0, ticket === undefined ? 1 : 0) : phases).map((phase, index) => (
 				<Button
 					data-loom-begin={phase}
 					hierarchy={index === 0 && ticket === undefined ? "primary" : "secondary"}
@@ -135,7 +147,7 @@ function Next({ held, onBegin }: { readonly held: Held; readonly onBegin: () => 
 					{t("phaseTitle", phase)}
 				</Button>
 			))}
-			{road.begun.length > 0 && <Toolbox onPick={begin} pending={action.pending} />}
+			{!brief && road.begun.length > 0 && <Toolbox onPick={begin} pending={action.pending} />}
 			<ErrorLine text={action.error} />
 		</div>
 	);

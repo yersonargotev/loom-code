@@ -64,6 +64,12 @@
 	}
 }
 
+@container (width >= 62rem) {
+	.next {
+		display: none;
+	}
+}
+
 @container (width < 62rem) {
 	.screen {
 		grid-template-columns: minmax(0, 1fr);

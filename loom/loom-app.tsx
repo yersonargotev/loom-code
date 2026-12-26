@@ -7,9 +7,9 @@ import {
 	ChevronRightIcon,
 	ErrorLine,
 	FolderIcon,
+	ForumIcon,
 	HostedView,
 	NotAvailable,
-	StepsIcon,
 	useAction,
 	useLinks,
 	useMakeIn,
@@ -176,7 +176,7 @@ function FlowRow({
 			data-loom-flow={flow}
 			detail={status()}
 			href={links.href({ kind: "thing", workspace, thing: flow })}
-			icon={<StepsIcon />}
+			icon={<ForumIcon />}
 			name={name}
 		/>
 	);

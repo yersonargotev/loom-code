@@ -83,6 +83,21 @@ it(
 		await shot("p6-glosario");
 		await browser.click("[data-loom-back]");
 
+		// Narrow, the next step stands below the conversation.
+		await browser.call("Emulation.setDeviceMetricsOverride", {
+			width: 390,
+			height: 844,
+			deviceScaleFactor: 1,
+			mobile: false,
+		});
+		await browser.wait(`document.querySelector('[data-loom-chat] [data-loom-build-next="02"]').checkVisibility()`);
+		await shot("p6b-telefono-chat");
+		await browser.call("Emulation.setDeviceMetricsOverride", {
+			width: 1440,
+			height: 900,
+			deviceScaleFactor: 1,
+			mobile: false,
+		});
 		await browser.click('[data-loom-tab="work"]');
 		await browser.click("[data-loom-change]");
 		await browser.click('[data-loom-follow=".scratch/entregas"]');
