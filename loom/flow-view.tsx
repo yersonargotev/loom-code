@@ -11,6 +11,7 @@ import {
 } from "@earendil-works/pi-roam/v1/web";
 import { SessionFrame } from "@earendil-works/pi-roam/v1/web/coding";
 import { useEffect, useState } from "react";
+import { chatsOf } from "./chats.ts";
 import type { FlowKind } from "./contract.ts";
 import type { PhaseId } from "./flow.ts";
 import styles from "./flow-view.module.css";
@@ -29,7 +30,7 @@ type Pane = "road" | "chat" | "project";
 /** The flow's screen. */
 export function FlowScreen({ held, thing }: FlowProps) {
 	const { t } = useMessages(messages);
-	const { session: latest, work } = held.data;
+	const { road, session: latest, work } = held.data;
 	// A ticket's session the person opened, until the flow moves on to another one.
 	const [opened, setOpened] = useState({ session: latest, over: latest });
 	const session = opened.over === latest ? opened.session : latest;
@@ -39,7 +40,11 @@ export function FlowScreen({ held, thing }: FlowProps) {
 	// Before the project has something to show, the panel would be an empty third of the screen: it waits folded.
 	const { survey } = work;
 	const hasProject =
-		work.spec !== null || work.problem !== null || (survey?.works.length ?? 0) > 0 || (survey?.docs.length ?? 0) > 0;
+		work.spec !== null ||
+		work.problem !== null ||
+		(survey?.works.length ?? 0) > 0 ||
+		(survey?.docs.length ?? 0) > 0 ||
+		chatsOf(road, work, latest).length > 1;
 	const folded = choice ?? !hasProject;
 	const panes: readonly (readonly [Pane, string])[] = [
 		["road", t("tabRoad")],

@@ -7,11 +7,13 @@ import {
 	DescriptionIcon,
 	DockToRightIcon,
 	ErrorLine,
+	ForumIcon,
 	RefreshIcon,
 	useAction,
 	useMessages,
 } from "@earendil-works/pi-roam/v1/web";
 import { useEffect, useRef, useState } from "react";
+import { type Chat, chatsOf } from "./chats.ts";
 import type { FlowProps } from "./flow-view.tsx";
 import { messages } from "./messages.ts";
 import styles from "./project-panel.module.css";
@@ -63,8 +65,9 @@ export function ProjectPanel({
 	const { t } = useMessages(messages);
 	const action = useAction(held);
 	const [reading, setReading] = useState<Opened | null>(null);
-	const { work } = held.data;
+	const { road, session, work } = held.data;
 	const drive = held.can.drive;
+	const chats = chatsOf(road, work, session);
 	const ticket =
 		reading !== null && "ticket" in reading ? work.read?.tickets.find(({ id }) => id === reading.ticket) : undefined;
 	const text = reading !== null && "where" in reading ? reading : undefined;
@@ -99,6 +102,10 @@ export function ProjectPanel({
 						<Tabs.Tab data-loom-tab="docs" value="docs">
 							{t("tabDocs")}
 							{docs.length > 0 && <span className={styles.count}>{docs.length}</span>}
+						</Tabs.Tab>
+						<Tabs.Tab data-loom-tab="chats" value="chats">
+							{t("tabChats")}
+							{chats.length > 0 && <span className={styles.count}>{chats.length}</span>}
 						</Tabs.Tab>
 						<Tabs.Indicator />
 					</Tabs.List>
@@ -136,6 +143,9 @@ export function ProjectPanel({
 				</Tabs.Panel>
 				<Tabs.Panel className={styles.body} value="docs">
 					<Docs docs={docs} onRead={setReading} />
+				</Tabs.Panel>
+				<Tabs.Panel className={styles.body} value="chats">
+					<Chats chats={chats} onOpen={onOpen} shown={shown} />
 				</Tabs.Panel>
 			</Tabs.Root>
 		</aside>
@@ -179,6 +189,46 @@ function Docs({ docs, onRead }: { readonly docs: readonly Doc[]; readonly onRead
 			</section>
 		);
 	});
+}
+
+/** Every conversation of the flow; a click shows it in the middle. */
+function Chats({
+	chats,
+	onOpen,
+	shown,
+}: {
+	readonly chats: readonly Chat[];
+	readonly onOpen: (session: SessionId) => void;
+	readonly shown: SessionId | null;
+}) {
+	const { t } = useMessages(messages);
+	return (
+		<ul className={styles.list}>
+			{chats.map(({ session, phases, ticket, active }) => {
+				const steps = phases.map((phase) => t("phaseTitle", phase)).join(", ");
+				const title = ticket === null ? steps || t("tabChat") : (ticket.title ?? ticket.id);
+				const facts = [...(ticket?.title === undefined ? [] : [ticket.id]), ...(active ? [t("stateActive")] : [])];
+				return (
+					<li key={session}>
+						<button
+							aria-current={session === shown || undefined}
+							className={styles.doc}
+							data-loom-talk={ticket?.id ?? phases[0] ?? ""}
+							onClick={() => onOpen(session)}
+							type="button"
+						>
+							<ForumIcon />
+							<span className={styles.words}>
+								<span>{title}</span>
+								{facts.length > 0 && <span className={styles.detail}>{facts.join(" · ")}</span>}
+							</span>
+							<ChevronRightIcon />
+						</button>
+					</li>
+				);
+			})}
+		</ul>
+	);
 }
 
 /** A tab with nothing yet: what will show here, and what to do meanwhile. */

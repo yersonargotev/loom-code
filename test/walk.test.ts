@@ -107,6 +107,18 @@ it(
 		await browser.click('[data-loom-revisit="implement"]');
 		await browser.wait(`document.querySelector('[data-loom-ticket="#3"][data-current]')`);
 
+		// Every conversation is in one place too: the one the steps share, and the ticket's.
+		await browser.click('[data-loom-tab="chats"]');
+		await browser.wait(`document.querySelector('[data-loom-talk="#3"][aria-current="true"]')`);
+		assert.equal(await browser.evaluate(`document.querySelectorAll("[data-loom-talk]").length`), 2);
+		await browser.click('[data-loom-talk="start"]');
+		await browser.wait(`document.querySelector('[data-loom-begun="to-spec"]')`);
+		await browser.wait(`document.querySelector('[data-loom-talk="start"][aria-current="true"]')`);
+		await shot("7b-chats");
+		await browser.click('[data-loom-talk="#3"]');
+		await browser.wait(`document.querySelector('[data-loom-talk="#3"][aria-current="true"]')`);
+		await browser.click('[data-loom-tab="work"]');
+
 		// Read and closed from the panel, then GitHub out of reach: the last read stays, beside the reason.
 		await browser.click('[data-loom-open="#3"]');
 		await browser.wait(`document.querySelector("[data-loom-text]")?.textContent.includes("sus prendas")`);

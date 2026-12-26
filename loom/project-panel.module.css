@@ -47,6 +47,11 @@
 	padding: var(--semantic-dimension-space-padding-large);
 }
 
+/* The tab being left goes at once: beside it, the one that opens would start halfway down and jump. */
+.body[data-ending-style] {
+	display: none;
+}
+
 .stack,
 .head,
 .actions,
@@ -208,7 +213,8 @@ summary.group::-webkit-details-marker {
 	background: var(--semantic-color-background-fill-ghost-hover);
 }
 
-.ticket[data-current] {
+.ticket[data-current],
+.doc[aria-current="true"] {
 	background: var(--semantic-color-background-fill-secondary);
 	box-shadow: inset var(--semantic-dimension-border-width-focus-ring) 0 0 var(--semantic-color-border-information);
 }
