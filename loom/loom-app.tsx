@@ -3,6 +3,8 @@ import { Button, Container, Heading, Stack, Text, TextArea } from "@earendil-wor
 import { compareNames, mayMake, PI_WORKSPACE, type WorkspaceId } from "@earendil-works/pi-roam/v1";
 import { Project } from "@earendil-works/pi-roam/v1/coding";
 import {
+	AddIcon,
+	AddThing,
 	type AppProps,
 	ChevronRightIcon,
 	ErrorLine,
@@ -46,16 +48,21 @@ export function LoomAppView({ path, focus, route }: AppProps) {
 	);
 }
 
-const CHILDREN = ["children"] as const;
+const PROJECTS_READ = ["info", "children", "makes"] as const;
 
-/** The projects right below Pi, each a link into Loom there. */
+/** Pi Roam's own form, on a new project: its name, its folder and its machine. */
+const NEW_PROJECT = { kind: Project.name } as const;
+
+/** The projects right below Pi, each a link into Loom there, and a way to add one. They are Pi Roam's, not Loom's. */
 function Projects() {
 	const { t } = useMessages(messages);
 	const links = useLinks();
-	const hold = useWorkspace(PI_WORKSPACE, CHILDREN);
+	const hold = useWorkspace(PI_WORKSPACE, PROJECTS_READ);
+	const [adding, setAdding] = useState(false);
 	if (hold.kind === "loading") return <Text>{t("loading")}</Text>;
 	if (hold.kind === "unavailable") return <NotAvailable />;
 	if (hold.kind === "failed") return <ErrorLine text={hold.error} />;
+	const mayAdd = mayMake(hold.held.data.makes, Project);
 	const projects = hold.held.data.children.rows.filter((row) => row.kind === Project.name).sort(compareNames);
 	return (
 		<Stack align="stretch" gap="large">
@@ -64,7 +71,7 @@ function Projects() {
 				<Text>{t("welcome")}</Text>
 			</Stack>
 			{projects.length === 0 ? (
-				<Text>{t("noProjects")}</Text>
+				<Text>{t(mayAdd ? "noProjects" : "noProjectsReader")}</Text>
 			) : (
 				<Rows title={t("pickProject")}>
 					{projects.map((row) => (
@@ -77,6 +84,30 @@ function Projects() {
 						/>
 					))}
 				</Rows>
+			)}
+			{mayAdd && (
+				<div>
+					<Button
+						data-loom-new-project=""
+						hierarchy={projects.length === 0 ? "primary" : "secondary"}
+						iconStart={<AddIcon />}
+						onClick={() => setAdding(true)}
+					>
+						{t("newProject")}
+					</Button>
+				</div>
+			)}
+			{adding && (
+				<AddThing
+					onAdded={(added) => {
+						setAdding(false);
+						if (added.kind === "workspace") links.open({ kind: "workspace", workspace: added.workspace });
+					}}
+					onClose={() => setAdding(false)}
+					start={NEW_PROJECT}
+					// Its own id: the pickers of the form refuse the `PI_WORKSPACE` stand-in.
+					workspace={hold.held.data.info.workspace}
+				/>
 			)}
 		</Stack>
 	);
