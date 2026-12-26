@@ -6,7 +6,7 @@ El flujo de las skills de Matt Pocock, paso a paso: qué toca ahora, qué salió
 
 - **Loom** (app `yerson.loom.app`, en Home): eliges un proyecto, dices qué quieres hacer y se abre un camino que empieza solo.
 - **Camino** (tipo `yerson.loom.flow`, vive en un proyecto), en tres partes. En una ventana estrecha se ve una a la vez.
-  - *Izquierda*: las fases con lo que salió de cada una, y abajo el siguiente paso. **Otras skills** tiene las demás.
+  - *Izquierda*: las fases con lo que salió de cada una, y abajo el siguiente paso. Un paso hecho se despliega: muestra su resumen y abre su conversación. **Otras skills** tiene las demás.
   - *Centro*: la sesión que corre la fase.
   - *Derecha*: lo que tiene el proyecto, en **Tickets** y **Documentos**. Se puede plegar, y empieza plegado hasta que hay algo.
 - Permisos: *Leer* (Viewer) ve el camino, *Terminar una fase* (Participant, también los agentes) y *Empezar fases* (Editor, solo personas).
@@ -34,7 +34,7 @@ Loom busca en la carpeta del proyecto y en las que tiene justo debajo, porque el
 | Estado | Cuándo |
 | --- | --- |
 | En curso | su sesión está en marcha |
-| Por cerrar | Loom terminó de construirlo, pero sigue abierto |
+| Por cerrar | Loom terminó de construirlo, pero sigue abierto: **Revisar** lo abre para probarlo y cerrarlo |
 | Listos para empezar | nada los bloquea: tienen el botón **Implementar** o **Resolver** |
 | Para una persona | `ready-for-human` |
 | Falta información, Por clasificar | `needs-info`, `needs-triage` |
