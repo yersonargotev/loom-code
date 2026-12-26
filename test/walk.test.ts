@@ -7,7 +7,6 @@ import { afterEach, it } from "node:test";
 import { fileURLToPath } from "node:url";
 import { BACKGROUND_CONTEXT as context } from "@earendil-works/pi-roam/v1";
 import { type OpenedPage, openPage, owner, TEST_MODEL_PROVIDER } from "@earendil-works/pi-roam/v1/testing";
-import { LoomApp } from "../loom/contract.ts";
 import { fakeGitHub } from "./github.ts";
 import { IDEA, KNOWN, laundry, STAFF, START_SUMMARY } from "./laundry.ts";
 
@@ -51,7 +50,11 @@ it(
 			await browser.evaluate(`${send}.click()`);
 		};
 		const { project } = await laundry(page.server, page.as, context);
-		await page.open(`/?app=${LoomApp}`);
+		// From Home, as a person comes in.
+		await page.open("/");
+		await browser.wait(labelled("button[data-app-tile]", "Loom"));
+		await shot("0-home");
+		await browser.evaluate(`${labelled("button[data-app-tile]", "Loom")}.click()`);
 		await browser.click(`[data-loom-project="${project}"]`);
 		await browser.type("[data-loom-idea]", IDEA);
 		await shot("1-idea");
