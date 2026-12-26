@@ -4,37 +4,52 @@ El flujo de las skills de Matt Pocock, paso a paso: qué toca ahora, qué salió
 
 ## Qué añade
 
-- **Loom** (app `yerson.loom.app`, en Home): eliges un proyecto, escribes qué quieres construir y se crea un camino.
-- **Camino** (tipo `yerson.loom.flow`, vive en un proyecto): las fases a la izquierda y la sesión que las corre a la derecha.
-  - *Leer* (Viewer): ver el camino.
-  - *Terminar una fase* (Participant, también los agentes).
-  - *Empezar fases* (Editor, solo personas).
+- **Loom** (app `yerson.loom.app`, en Home): eliges un proyecto, dices qué quieres hacer y se abre un camino que empieza solo.
+- **Camino** (tipo `yerson.loom.flow`, vive en un proyecto), en tres partes. En una ventana estrecha se ve una a la vez.
+  - *Izquierda*: las fases con lo que salió de cada una, y abajo el siguiente paso. **Otras skills** tiene las demás.
+  - *Centro*: la sesión que corre la fase.
+  - *Derecha*: lo que tiene el proyecto, en **Tickets** y **Documentos**. Se puede ocultar, y no aparece hasta que hay algo.
+- Permisos: *Leer* (Viewer) ve el camino, *Terminar una fase* (Participant, también los agentes) y *Empezar fases* (Editor, solo personas).
 
 ## Cómo funciona
 
-- Empezar una fase envía un mensaje a la sesión del camino para que el agente busque la skill y la siga. `implement` abre una sesión nueva; las demás siguen en la misma.
+- Empezar una fase envía un mensaje a la sesión del camino para que el agente busque la skill y la siga. `implement`, `implement-spec` y cada ticket abren una sesión nueva; las demás siguen en la misma.
 - Las preguntas usan la herramienta `ask` de Pi Roam, que las muestra como tarjetas con opciones.
-- Al terminar, el agente llama a `yerson__loom__flow__finish` con un resumen y la siguiente skill. Loom la ofrece con un botón. Si la persona ya dijo que sí en el chat, empieza sola, salvo `implement`.
-- Si el agente no avisa, **Dar por terminada** cierra la fase a mano.
+- Al terminar, el agente llama a `yerson__loom__flow__finish` con un resumen y la siguiente skill. Loom la ofrece con un botón. Si la persona ya dijo que sí en el chat, empieza sola, salvo las que necesitan sesión nueva.
+- Si el agente no avisa, **Terminar este paso** la cierra a mano.
 
-## La spec y sus tickets
+## Qué lee del proyecto
 
-Al terminar `to-spec` o `to-tickets`, el agente dice qué spec publicó. Si no lo dice, Loom lo pregunta en el camino. Desde ahí la lista muestra cada ticket:
+| Qué | Dónde |
+| --- | --- |
+| Specs y sus tickets (`to-spec`, `to-tickets`) | `.scratch/<nombre>/spec.md` e `issues/`, o issues de GitHub con sus sub-issues y dependencias |
+| Mapas de decisiones (`wayfinder`) | `.scratch/<nombre>/map.md`, o issues con la etiqueta `wayfinder:map` |
+| Issues sueltos (`triage`) | issues abiertos de GitHub que no son de ninguna spec, con los nombres de `docs/agents/triage-labels.md` |
+| Documentos | `GLOSSARY.md`, `CONTEXT.md`, `docs/adr`, `docs/research`, `.out-of-scope`, `CODING_STANDARDS.md`, `docs/agents` |
+
+Loom encuentra las specs y los mapas solo. Si hay varios, eliges cuál seguir y puedes cambiar después. GitHub se lee con el `gh` de la máquina del proyecto.
+
+## Los tickets
 
 | Estado | Cuándo |
 | --- | --- |
-| hecho | está cerrado en GitHub, o su archivo dice `done`, `resolved` o `closed` |
-| construido, falta cerrarlo | Loom terminó su `implement`, pero sigue abierto |
-| en curso | su `implement` está en marcha |
-| espera a #N | lo bloquea un ticket que no está cerrado ni construido |
-| listo para empezar | nada lo bloquea: tiene el botón **Implementar** |
+| En curso | su sesión está en marcha |
+| Por cerrar | Loom terminó de construirlo, pero sigue abierto |
+| Listos para empezar | nada los bloquea: tienen el botón **Implementar** o **Resolver** |
+| Para una persona | `ready-for-human` |
+| Falta información, Por clasificar | `needs-info`, `needs-triage` |
+| Alguien lo tiene | reclamado por otra sesión o persona |
+| En espera | lo bloquea un ticket que no está cerrado ni construido |
+| Hechos | cerrado en GitHub, o su archivo dice `done`, `resolved` o `closed` |
 
-- **Implementar** abre una sesión nueva para ese ticket, en la misma carpeta. El título de un ticket empezado abre su sesión. Se construye uno a la vez.
-- Lee los sub-issues de la spec y sus dependencias con el `gh` de la máquina del proyecto, o los archivos de `.scratch/<nombre>`. Solo lee: no cierra ni edita tickets.
+- Al abrir un ticket se lee ahí mismo, con su botón para seguir, cerrarlo o volver a su conversación.
+- Cerrar un ticket es lo único que Loom escribe, y solo cuando una persona pulsa **Cerrar el ticket**. En `.scratch` cambia su `Status` a `resolved`.
+- Se trabaja un ticket a la vez. **Implementar toda la spec** usa `implement-spec`, que los hace todos en una sesión.
 - Se actualiza al abrir el camino, al terminar cada fase, cada minuto mientras lo miras y con **Actualizar**. Si falla, dice por qué y conserva la última lista.
 - Leer necesita Editor en el proyecto y permiso de uso en su máquina. Quien solo puede leer el camino ve la última lista.
 
 ## Qué falta
 
-- Un tablero con todas las specs del proyecto, GitLab y editar tickets desde Loom.
-- Revisar el repo y las skills antes de hablar, y un botón para instalarlas. Hoy lo hace la skill `start`.
+- GitLab: lo reconoce y lo dice, pero no lee sus issues.
+- Editar tickets desde Loom.
+- Un botón para instalar las skills. Hoy lo revisa la skill `start`.
