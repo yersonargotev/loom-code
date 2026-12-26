@@ -1,5 +1,6 @@
 // The walk in a real browser on a real server, its model scripted: Loom's app, a new flow, `start` with a question as a
-// card, the button into the interview, and on to the spec. Needs `CHROMIUM_BIN`; `LOOM_SHOTS` keeps screenshots.
+// card, the button into the interview, on to the spec and its tickets, and one ticket built. `gh` is a stand-in: no
+// repository is touched. Needs `CHROMIUM_BIN`; `LOOM_SHOTS` keeps screenshots.
 import assert from "node:assert/strict";
 import { join } from "node:path";
 import { afterEach, it } from "node:test";
@@ -7,6 +8,7 @@ import { fileURLToPath } from "node:url";
 import { BACKGROUND_CONTEXT as context } from "@earendil-works/pi-roam/v1";
 import { type OpenedPage, openPage, owner, TEST_MODEL_PROVIDER } from "@earendil-works/pi-roam/v1/testing";
 import { LoomApp } from "../loom/contract.ts";
+import { fakeGitHub } from "./github.ts";
 import { IDEA, KNOWN, laundry, STAFF, START_SUMMARY } from "./laundry.ts";
 
 const ROOT = fileURLToPath(new URL("../loom/", import.meta.url));
@@ -17,18 +19,21 @@ afterEach(() => page?.close(context));
 
 const step = (phase: string, status: string) =>
 	`document.querySelector('[data-loom-step="${phase}"][data-status="${status}"]')`;
+const ticket = (id: string, status: string) =>
+	`document.querySelector('[data-loom-ticket="${id}"][data-status="${status}"]')`;
 const labelled = (tag: string, words: string) =>
 	`[...document.querySelectorAll("${tag}")].find((e) => e.textContent.includes(${JSON.stringify(words)}))`;
 
 it(
-	"goes from the idea through start into the interview",
+	"goes from the idea through the interview and the spec to a ticket built",
 	{ skip: process.env.CHROMIUM_BIN === undefined },
 	async () => {
+		const github = await fakeGitHub();
 		page = await openPage(
 			{
 				plugins: [ROOT, TEST_MODEL_PROVIDER],
 				as: owner,
-				viewport: { width: 1440, height: 900, phone: false },
+				viewport: { width: 1440, height: 1100, phone: false },
 				allowWarnings: "the built-in pages' own",
 			},
 			context,
@@ -45,7 +50,7 @@ it(
 			await browser.wait(send);
 			await browser.evaluate(`${send}.click()`);
 		};
-		const project = await laundry(page.server, page.as, context);
+		const { project } = await laundry(page.server, page.as, context);
 		await page.open(`/?app=${LoomApp}`);
 		await browser.click(`[data-loom-project="${project}"]`);
 		await browser.type("[data-loom-idea]", IDEA);
@@ -70,10 +75,39 @@ it(
 		await shot("4-entrevista");
 		// Agreed in the chat: the spec begins without a click, and the prototype is passed over.
 		await answer(STAFF);
-		await browser.wait(step("to-spec", "active"));
+		await browser.wait(step("to-spec", "done"));
 		await browser.wait(step("prototype", "skipped"));
 		await browser.wait(`document.querySelector('[data-loom-begun="to-spec"]')`);
-		await shot("5-spec");
+
+		// The spec's tickets, as GitHub has them, and Loom's own knowledge of the one it builds.
+		await browser.wait(step("to-tickets", "done"));
+		await browser.wait(ticket("#2", "done"));
+		await browser.wait(ticket("#3", "ready"));
+		await browser.wait(ticket("#4", "blocked"));
+		await browser.wait(`document.querySelector("[data-loom-progress]").textContent === "1 de 3 hechos"`);
+		await shot("5-tickets");
+		await browser.click('[data-loom-build="#3"]');
+		await browser.wait(ticket("#3", "active"));
+		await browser.wait(`document.querySelector('[data-loom-begun="implement"]')?.textContent.includes("#3")`);
+		await shot("6-en-curso");
+		// The script begins again in each session, so here a person ends the phase.
+		await browser.click("[data-loom-finish]");
+		await browser.wait(ticket("#3", "built"));
+		// Built here, so the one that waited for it can go on.
+		await browser.wait(ticket("#4", "ready"));
+		await browser.wait(`document.querySelector('[data-loom-build-next="#4"]')`);
+		await browser.wait(`document.querySelector('[data-loom-open="#3"][aria-current="true"]')`);
+		await shot("7-construido");
+
+		// Closed on GitHub, then GitHub out of reach: the last read stays, beside the reason.
+		await github.close(3);
+		await browser.click("[data-loom-refresh]");
+		await browser.wait(ticket("#3", "done"));
+		await github.signOut();
+		await browser.click("[data-loom-refresh]");
+		await browser.wait(`document.querySelector('[data-loom-problem="noLogin"]')`);
+		await browser.wait(ticket("#3", "done"));
+		await shot("8-sin-sesion");
 		assert.deepEqual(browser.errors, []);
 	},
 );

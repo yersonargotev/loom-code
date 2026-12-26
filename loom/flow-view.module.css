@@ -65,6 +65,11 @@
 	font: var(--semantic-typography-ui-secondary);
 }
 
+.argument {
+	white-space: pre-line;
+	overflow-wrap: anywhere;
+}
+
 .offer {
 	display: flex;
 	flex-direction: column;
