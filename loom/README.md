@@ -8,7 +8,7 @@ El flujo de las skills de Matt Pocock, paso a paso: qué toca ahora, qué salió
 - **Camino** (tipo `yerson.loom.flow`, vive en un proyecto), en tres partes. En una ventana estrecha se ve una a la vez.
   - *Izquierda*: las fases con lo que salió de cada una, y abajo el siguiente paso. Un paso hecho se despliega: muestra su resumen y abre su conversación. **Otras skills** tiene las demás.
   - *Centro*: la sesión que corre la fase.
-  - *Derecha*: lo que tiene el proyecto, en **Tickets** y **Documentos**. Se puede plegar, y empieza plegado hasta que hay algo.
+  - *Derecha*: lo que tiene el proyecto, en **Tickets**, **Documentos** y **Chats**, que reúne las conversaciones del camino y las abre en el centro. Se puede plegar, y empieza plegado hasta que hay algo.
 - Permisos: *Leer* (Viewer) ve el camino, *Terminar una fase* (Participant, también los agentes) y *Empezar fases* (Editor, solo personas).
 
 ## Cómo funciona
