@@ -27,7 +27,8 @@ import { MachineConnections, reachMachine } from "@earendil-works/pi-roam/v1/ser
 import { placeReachNow } from "@earendil-works/pi-roam/v1/server/files";
 import { AgentKind, type ServerInput, SessionControl, SessionWorkspace } from "@earendil-works/pi-roam/v1/sessions";
 import { type FlowId, FlowKind, PhaseBegun } from "./contract.ts";
-import { agreedNext, begin, finish, needsFreshSession, newRoad, type PhaseId, Road } from "./flow.ts";
+import { agreedNext, begin, finish, heldIn, needsFreshSession, newRoad, type PhaseId, Road } from "./flow.ts";
+import { shortened } from "./formats.ts";
 import { messages } from "./messages.ts";
 import { loomPlugin } from "./plugin.ts";
 import { phasePrompt } from "./prompt.ts";
@@ -36,10 +37,10 @@ import { Tracker, TrackerProblem } from "./tracker.ts";
 
 /*
  * A changed schema needs a new version, also one that only takes more: Pi Roam refuses the plugin over data an older one
- * stored (`test/upgrade.test.ts`). Version 2 of both added skills and optional fields, so what was stored still fits.
+ * stored (`test/upgrade.test.ts`). Every version so far added skills and optional fields, so what was stored still fits.
  */
 const RoadOf = loomPlugin.thingValue(FlowKind, "road", {
-	version: 2,
+	version: 3,
 	schema: Road,
 	empty: newRoad(""),
 	migrate: (old) => old as Road,
@@ -98,12 +99,16 @@ export default defineFacet((host) => {
 							needsFreshSession(phase) || ticket !== undefined ? null : session.value.value;
 						if (target === null) {
 							if (maker === null) throw invalid("args", "loom: this phase needs a person to begin it");
-							const name = ticket === undefined ? before.idea : about.split("\n", 1)[0]!;
-							target = await newSession({ workspace, phase, name, place, person: maker }, root);
+							// What it builds, when the words say it; a bare number or path does not.
+							const what = about.split("\n", 1)[0]!.trim();
+							const bare = what === "" || (needsFreshSession(phase) && !what.includes(" "));
+							const name = bare ? before.idea : what;
+							target = await newSession({ workspace, name, place, person: maker }, root);
 						}
 						// Before the agent hears of it, which may end the phase at once.
 						const told = target;
 						await session.update(() => told, root);
+						await road.update((now) => heldIn(plain(now), phase, told), root);
 						if (ticket !== undefined) {
 							const begun = { ticket, session: told, built: false };
 							await changeWork(work, (now) => ({ ...now, runs: [...now.runs, begun] }), root);
@@ -365,24 +370,22 @@ async function locationOf(session: SessionId, root: Ctx<PiRoamPrincipal>): Promi
 	}
 }
 
-/** Makes a session for `phase` of the flow in `workspace`, for `person`, in `place` where the flow has one. */
+/** Makes a session for a phase of the flow in `workspace`, for `person`, in `place` where the flow has one. */
 async function newSession(
 	of: {
 		readonly workspace: WorkspaceId;
-		readonly phase: PhaseId;
 		readonly name: string;
 		readonly place: Location | null;
 		readonly person: Person;
 	},
 	root: Ctx<PiRoamPrincipal>,
 ): Promise<SessionId> {
-	const name = of.phase === "start" ? of.name : `${of.phase}: ${of.name}`;
 	const { workspace } = await makeWorkspace(
 		await root.get(Things, {}),
 		SessionWorkspace,
 		{
 			workspace: of.workspace,
-			name: name.replaceAll(/\s+/g, " ").slice(0, NAME_MAX).trim(),
+			name: shortened(of.name, NAME_MAX),
 			input: of.place === null ? {} : { location: { kind: "folder", location: of.place } },
 			by: { kind: "person", person: of.person },
 		},

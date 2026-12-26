@@ -155,7 +155,10 @@ export function WorkTab({ held, onRead, onTicket, shown }: Props) {
 								<TicketRow
 									action={
 										skill === null || drive === undefined
-											? undefined
+											? // What is built waits for a person to try it: the ticket says how, and closes there.
+												state === "built" && drive !== undefined
+												? { label: t("review"), run: () => onTicket(ticket) }
+												: undefined
 											: {
 													label: t(
 														skill === "implement" ? "build" : skill === "wayfinder" ? "resolve" : "sort",
@@ -333,7 +336,7 @@ function TicketRow({
 			{action !== undefined && (
 				<Button
 					aria-label={`${action.label} ${ticket.id}`}
-					data-loom-build={ticket.id}
+					data-loom-build={state === "built" ? undefined : ticket.id}
 					hierarchy="secondary"
 					onClick={action.run}
 					pending={pending}

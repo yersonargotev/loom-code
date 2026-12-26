@@ -1,6 +1,15 @@
 // The road: the idea, each step with what came out of it, and, always in sight at the foot, what to do next.
 import { Button, Heading, Text } from "@earendil-works/elanor-react";
-import { AppsIcon, CheckIcon, ErrorLine, Menu, useAction, useMessages } from "@earendil-works/pi-roam/v1/web";
+import type { SessionId } from "@earendil-works/pi-roam/v1";
+import {
+	AppsIcon,
+	CheckIcon,
+	ErrorLine,
+	ExpandMoreIcon,
+	Menu,
+	useAction,
+	useMessages,
+} from "@earendil-works/pi-roam/v1/web";
 import { type PhaseId, type Step, TOOLBOX } from "./flow.ts";
 import type { FlowProps } from "./flow-view.tsx";
 import { messages } from "./messages.ts";
@@ -13,9 +22,14 @@ export function RoadPanel({
 	held,
 	className,
 	onBegin,
+	onOpen,
+	shown,
 }: {
 	readonly held: Held;
 	readonly className: string | undefined;
+	/** Opens a step's conversation in the middle, where `shown` is the one there now. */
+	readonly onOpen: (session: SessionId) => void;
+	readonly shown: SessionId | null;
 	/** Called as something starts: the conversation is where it goes on. */
 	readonly onBegin: () => void;
 }) {
@@ -23,6 +37,7 @@ export function RoadPanel({
 	const { road, work } = held.data;
 	const left = unbuilt(work).length;
 	// The step the tickets belong to is not done while some are left.
+	const last = road.steps.findLast((step) => step.status === "done")?.phase;
 	const ongoing = work.read?.kind === "map" ? "wayfinder" : "implement";
 	return (
 		<nav aria-label={t("road")} className={`${styles.panel} ${className ?? ""}`}>
@@ -32,7 +47,14 @@ export function RoadPanel({
 				</h2>
 				<ol className={styles.steps}>
 					{road.steps.map((step) => (
-						<RoadStep key={step.phase} left={step.phase === ongoing ? left : 0} step={step} />
+						<RoadStep
+							key={step.phase}
+							left={step.phase === ongoing ? left : 0}
+							onOpen={onOpen}
+							recent={road.active === null && step.phase === last}
+							shown={shown}
+							step={step}
+						/>
 					))}
 				</ol>
 			</div>
@@ -41,11 +63,33 @@ export function RoadPanel({
 	);
 }
 
-/** One step: its mark, its title, and what came out of it or what it does while it runs; not done with tickets `left`. */
-function RoadStep({ step, left }: { readonly step: Step; readonly left: number }) {
+/**
+ * One step: its mark, its title, and what it does while it runs; not done with tickets `left`. What came out of one that
+ * ended is folded, with the way back to its conversation, so the whole road fits; the `recent` one starts open.
+ */
+function RoadStep({
+	step,
+	left,
+	recent,
+	onOpen,
+	shown,
+}: {
+	readonly step: Step;
+	readonly left: number;
+	readonly recent: boolean;
+	readonly onOpen: (session: SessionId) => void;
+	readonly shown: SessionId | null;
+}) {
 	const { t } = useMessages(messages);
 	const status = step.status === "done" && left > 0 ? "partial" : step.status;
-	const line = status === "active" ? t("phaseExplain", step.phase) : left > 0 ? t("ticketsLeft", left) : step.summary;
+	const line = status === "active" ? t("phaseExplain", step.phase) : left > 0 ? t("ticketsLeft", left) : "";
+	const { session } = step;
+	const title = t("phaseTitle", step.phase);
+	const revisit = session !== undefined && session !== shown && (
+		<button className={styles.revisit} data-loom-revisit={step.phase} onClick={() => onOpen(session)} type="button">
+			{t("openSession")}
+		</button>
+	);
 	return (
 		<li
 			aria-current={status === "active" ? "step" : undefined}
@@ -57,15 +101,23 @@ function RoadStep({ step, left }: { readonly step: Step; readonly left: number }
 				{status === "done" && <CheckIcon />}
 			</span>
 			<div className={styles.words}>
-				<div className={styles.title}>
-					{t("phaseTitle", step.phase)}
-					{step.optional && status === "pending" && <span className={styles.optional}> · {t("optional")}</span>}
-				</div>
-				{line !== "" && (
-					<div className={styles.line} title={line}>
-						{line}
+				{step.status === "done" ? (
+					<details className={styles.result} open={recent}>
+						<summary className={styles.title}>
+							{title}
+							<ExpandMoreIcon />
+						</summary>
+						<div className={styles.line}>{step.summary}</div>
+						{revisit}
+					</details>
+				) : (
+					<div className={styles.title}>
+						{title}
+						{step.optional && status === "pending" && <span className={styles.optional}> · {t("optional")}</span>}
 					</div>
 				)}
+				{line !== "" && <div className={styles.line}>{line}</div>}
+				{step.status !== "done" && revisit}
 			</div>
 		</li>
 	);

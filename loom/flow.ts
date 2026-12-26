@@ -1,7 +1,7 @@
 // The road of Matt Pocock's skills flow as plain data and pure changes: no Pi Roam object is touched here. The road each
 // on-ramp opens mirrors `ROAD.md` of the `start` skill (github.com/yersonargotev/eng).
 
-import { arr, bool, nul, obj, oneOf, opt, type Static, str, union } from "@earendil-works/pi-roam/v1";
+import { arr, bool, nul, obj, oneOf, opt, SessionId, type Static, str, union } from "@earendil-works/pi-roam/v1";
 
 /** The phases, each named by the skill it runs. */
 export const PhaseId = oneOf(
@@ -30,7 +30,14 @@ export type PhaseId = Static<typeof PhaseId>;
 const StepStatus = oneOf("pending", "active", "done", "skipped");
 export type StepStatus = Static<typeof StepStatus>;
 
-const Step = obj({ phase: PhaseId, optional: bool(), status: StepStatus, summary: str() });
+const Step = obj({
+	phase: PhaseId,
+	optional: bool(),
+	status: StepStatus,
+	summary: str(),
+	/** The conversation it last ran in; older flows are stored without it. */
+	session: opt(SessionId),
+});
 export type Step = Static<typeof Step>;
 
 /** What the agent reports when a phase reaches its end. */
@@ -123,6 +130,11 @@ export function begin(road: Road, phase: PhaseId): Road | null {
 			return step;
 		}),
 	};
+}
+
+/** `road` with the conversation `phase` runs in. */
+export function heldIn(road: Road, phase: PhaseId, session: SessionId): Road {
+	return { ...road, steps: road.steps.map((step) => (step.phase === phase ? { ...step, session } : step)) };
 }
 
 /** `road` with its phase under way ended as `report` says; `null` when `report` is about another phase. */

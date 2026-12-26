@@ -99,6 +99,14 @@ it(
 		await browser.wait(`document.querySelector('[data-loom-ticket="#3"][data-current]')`);
 		await shot("7-construido");
 
+		// Back to the interview's conversation from its step, and to the ticket's from where it stands.
+		await browser.click('[data-loom-step="grill-with-docs"] summary');
+		await browser.click('[data-loom-revisit="grill-with-docs"]');
+		await browser.wait(`document.querySelector('[data-loom-begun="to-spec"]')`);
+		await browser.wait(`document.querySelector('[data-loom-ticket="#3"][data-current]') === null`);
+		await browser.click('[data-loom-revisit="implement"]');
+		await browser.wait(`document.querySelector('[data-loom-ticket="#3"][data-current]')`);
+
 		// Read and closed from the panel, then GitHub out of reach: the last read stays, beside the reason.
 		await browser.click('[data-loom-open="#3"]');
 		await browser.wait(`document.querySelector("[data-loom-text]")?.textContent.includes("sus prendas")`);

@@ -12,8 +12,10 @@ import {
 	issueKind,
 	issueTicket,
 	mapParts,
+	pathEnd,
 	readable,
 	roleNames,
+	shortened,
 	trackerOf,
 	withBlockers,
 } from "../loom/formats.ts";
@@ -194,4 +196,12 @@ it("knows which skill goes on with a ticket", () => {
 	assert.equal(skill("inbox", { role: "needs-info" }), "triage");
 	assert.equal(skill("spec", { role: "ready-for-human" }), null);
 	assert.equal(skill("spec", { closed: true }), null);
+});
+
+it("shortens a name between words, and a path to its end", () => {
+	assert.equal(shortened("Una app\n para la lavandería", 60), "Una app para la lavandería");
+	assert.equal(shortened("Creación de la landing de dulces mágicos", 28), "Creación de la landing de…");
+	assert.equal(shortened("a".repeat(20), 10), `${"a".repeat(9)}…`);
+	assert.equal(pathEnd("dulces/.scratch/landing/issues/03-puerta.md"), "…/issues/03-puerta.md");
+	assert.equal(pathEnd("GLOSSARY.md"), "GLOSSARY.md");
 });

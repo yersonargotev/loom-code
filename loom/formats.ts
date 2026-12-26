@@ -257,3 +257,19 @@ function issueNumbers(text: string): number[] {
 function optional<K extends string, V>(name: K, value: V | undefined): { [P in K]?: V } {
 	return (value === undefined ? {} : { [name]: value }) as { [P in K]?: V };
 }
+
+/** `text` on one line of at most `max` characters, cut between words. */
+export function shortened(text: string, max: number): string {
+	const line = text.replaceAll(/\s+/g, " ").trim();
+	if (line.length <= max) return line;
+	const cut = line.slice(0, max);
+	const space = cut.lastIndexOf(" ");
+	// One long word has no better place to cut.
+	return `${cut.slice(0, space > max / 2 ? space : max - 1).replace(/[\s,.;:]+$/, "")}…`;
+}
+
+/** The end of a path, which tells one file from another: `…/issues/03-door.md`. */
+export function pathEnd(path: string): string {
+	const parts = path.split("/");
+	return parts.length <= 2 ? path : `…/${parts.slice(-2).join("/")}`;
+}
