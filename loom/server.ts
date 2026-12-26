@@ -34,14 +34,28 @@ import { phasePrompt } from "./prompt.ts";
 import { NO_WORK, type Problem, skillFor, specRef, ticketState, Work } from "./tickets.ts";
 import { Tracker, TrackerProblem } from "./tracker.ts";
 
-const RoadOf = loomPlugin.thingValue(FlowKind, "road", { version: 1, schema: Road, empty: newRoad("") });
+/*
+ * A changed schema needs a new version, also one that only takes more: Pi Roam refuses the plugin over data an older one
+ * stored (`test/upgrade.test.ts`). Version 2 of both added skills and optional fields, so what was stored still fits.
+ */
+const RoadOf = loomPlugin.thingValue(FlowKind, "road", {
+	version: 2,
+	schema: Road,
+	empty: newRoad(""),
+	migrate: (old) => old as Road,
+});
 const SessionOf = loomPlugin.thingValue(FlowKind, "session-of", {
 	version: 1,
 	schema: union([SessionId, nul()]),
 	empty: null,
 });
 
-const WorkOf = loomPlugin.thingValue(FlowKind, "work", { version: 1, schema: Work, empty: NO_WORK });
+const WorkOf = loomPlugin.thingValue(FlowKind, "work", {
+	version: 2,
+	schema: Work,
+	empty: NO_WORK,
+	migrate: (old) => old as Work,
+});
 
 type Person = Extract<PiRoamPrincipal, { kind: "person" }>["person"];
 
